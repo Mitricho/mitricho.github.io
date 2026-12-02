@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Inkwell — Markdown Editor</title>
+<title>Markwell — Markdown Editor</title>
 <meta name="description" content="A beautiful, offline-ready markdown editor. Open local files and images, preview instantly, and pick up right where you left off." />
 <meta name="theme-color" content="#11131a" id="metaThemeColor" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="Inkwell" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236d5df6'/%3E%3Cpath d='M14 44V20h7l11 13 11-13h7v24h-8V31L32 42 22 31v13z' fill='white'/%3E%3C/svg%3E" />
+<meta name="apple-mobile-web-app-title" content="Markwell" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230061ff'/%3E%3Cpath d='M14 44V20h7l11 13 11-13h7v24h-8V31L32 42 22 31v13z' fill='white'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
@@ -438,7 +438,7 @@
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5zM5.8 16.6V8.2l3.1 4.5L12 8.2v8.4h2.3V6H11l-2.1 3L6.8 6H4.5v10.6zm11.4.9 3-3.6h-2V9.6h-2.2v4.3h-2z" transform="scale(0.92) translate(1,1)"/></svg>
       </div>
       <div>
-        <div class="brand-name">Inkwell</div>
+        <div class="brand-name">Markwell</div>
         <div class="brand-sub">Markdown Studio</div>
       </div>
     </div>
@@ -577,8 +577,8 @@
         </div>
 
         <div class="install-card" id="installCard">
-          <h4>Install Inkwell</h4>
-          <p id="installText">Add Inkwell to your home screen or desktop for an app-like, offline-ready experience.</p>
+          <h4>Install Markwell</h4>
+          <p id="installText">Add Markwell to your home screen or desktop for an app-like, offline-ready experience.</p>
           <button class="btn" id="btnInstall">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg>
             Install app
@@ -599,7 +599,7 @@
 
       </div>
       <div class="sidebar-foot">
-        <span>Inkwell 1.0 · works offline</span>
+        <span>Markwell 1.0 · works offline</span>
         <span id="swStatus">PWA ready</span>
       </div>
     </aside>
@@ -754,7 +754,7 @@
 
 <script>
 /* =====================================================================
-   Inkwell — Markdown Studio
+   Markwell — Markdown Studio
    Vanilla JS · Marked + DOMPurify + highlight.js · IndexedDB + localStorage
    ===================================================================== */
 'use strict';
@@ -777,7 +777,7 @@ function timeAgo(ts){
 function fmtBytes(b){ if (!b && b !== 0) return '—'; if (b < 1024) return b + ' B'; if (b < 1048576) return (b/1024).toFixed(1) + ' KB'; return (b/1048576).toFixed(2) + ' MB'; }
 
 /* ---------------- settings (localStorage) ---------------- */
-const SETTINGS_KEY = 'inkwell.settings.v1';
+const SETTINGS_KEY = 'markwell.settings.v1';
 const defaultSettings = {
   theme: 'system',            // system | light | dark
   viewMode: 'split',          // edit | split | preview
@@ -800,7 +800,7 @@ function saveSettings(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify
 let db = null;
 function openDB(){
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('inkwell-db', 1);
+    const req = indexedDB.open('markwell-db', 1);
     req.onupgradeneeded = () => {
       const d = req.result;
       if (!d.objectStoreNames.contains('documents')) d.createObjectStore('documents', { keyPath: 'id' });
@@ -1041,7 +1041,7 @@ async function loadDocument(doc, { focusEditor=false } = {}){
   currentHandle = doc.handle || null;
   editor.value = doc.content || '';
   docTitleInput.value = doc.title || 'Untitled';
-  document.title = (doc.title || 'Untitled') + ' — Inkwell';
+  document.title = (doc.title || 'Untitled') + ' — Markwell';
   setDirty(false);
   setSaveStatus(doc.fromDisk ? 'Loaded from disk' : 'Saved locally');
   $('#stFile').textContent = doc.fileName ? ('File: ' + doc.fileName + (linkedFolderName ? ' · folder: ' + linkedFolderName : '')) : 'Not linked to a disk file — Save writes a download';
@@ -1325,7 +1325,7 @@ $('#btnOpenTop').addEventListener('click', openFilePicker);
 $('#btnOpenFolder').addEventListener('click', openFolderPicker);
 $('#btnSave').addEventListener('click', saveToDisk);
 $('#btnReloadDisk').addEventListener('click', reloadFromDisk);
-docTitleInput.addEventListener('input', () => { setDirty(true); document.title = sanitizeName(docTitleInput.value) + ' — Inkwell'; persistDebounced(); });
+docTitleInput.addEventListener('input', () => { setDirty(true); document.title = sanitizeName(docTitleInput.value) + ' — Markwell'; persistDebounced(); });
 docTitleInput.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); editor.focus(); } });
 
 /* add images */
@@ -1844,8 +1844,8 @@ function makeIcon(size){
 function setupManifest(){
   try {
     const manifest = {
-      name: 'Inkwell — Markdown Studio',
-      short_name: 'Inkwell',
+      name: 'Markwell — Markdown Studio',
+      short_name: 'Markwell',
       description: 'A beautiful, offline-ready markdown editor with local file and image support.',
       id: location.href.split('#')[0],
       start_url: location.href.split('#')[0],
@@ -1875,7 +1875,7 @@ function setupServiceWorker(){
   if (!('serviceWorker' in navigator)){ status.textContent = 'SW unsupported'; return; }
   if (location.protocol === 'file:'){ status.textContent = 'Serve over HTTPS for install'; return; }
   const swCode = `
-    const CACHE = 'inkwell-v1';
+    const CACHE = 'markwell-v1';
     self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./']).catch(() => {}))); });
     self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
     self.addEventListener('fetch', e => {
@@ -1900,20 +1900,20 @@ let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); deferredPrompt = e;
   $('#btnInstall').disabled = false;
-  $('#installText').textContent = 'Inkwell can be installed on this device for quick, offline access — just like a native app.';
+  $('#installText').textContent = 'Markwell can be installed on this device for quick, offline access — just like a native app.';
 });
 window.addEventListener('appinstalled', () => {
   deferredPrompt = null;
-  $('#installText').textContent = 'Installed. Inkwell now lives on your device and works fully offline.';
+  $('#installText').textContent = 'Installed. Markwell now lives on your device and works fully offline.';
   $('#btnInstall').textContent = 'Installed';
   $('#btnInstall').disabled = true;
-  toast('Inkwell installed');
+  toast('Markwell installed');
 });
 $('#btnInstall').addEventListener('click', async () => {
   if (deferredPrompt){
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') toast('Installing Inkwell…');
+    if (outcome === 'accepted') toast('Installing Markwell…');
     deferredPrompt = null;
     return;
   }
@@ -1950,7 +1950,7 @@ window.addEventListener('beforeunload', e => {
 });
 
 /* ---------------- welcome document ---------------- */
-const WELCOME = `# Welcome to Inkwell
+const WELCOME = `# Welcome to Markwell
 
 A calm, fast home for your markdown — right in your browser. Everything you write is stored **locally**, works **offline**, and can be installed as an app.
 
@@ -1996,7 +1996,7 @@ You can also **paste an image** right into the editor — it is stored with the 
 
 \`\`\`js
 // Code blocks are highlighted automatically
-const note = await inkwell.open("ideas.md");
+const note = await markwell.open("ideas.md");
 note.render({ theme: "auto", syncScroll: true });
 \`\`\`
 
@@ -2032,7 +2032,7 @@ Happy writing. Your words never leave this device unless you save or share them 
   } catch(e){}
 
   if (!docs.length){
-    const doc = await createDocument('Welcome to Inkwell', WELCOME);
+    const doc = await createDocument('Welcome to Markwell', WELCOME);
     loadDocument(doc);
   } else {
     loadDocument(docs[0]);
