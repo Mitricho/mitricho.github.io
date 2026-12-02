@@ -82,7 +82,7 @@
   .brand { display:flex; align-items:center; gap:10px; padding-right:4px; user-select:none; }
   .brand-mark{
     width:34px; height:34px; border-radius:10px; flex:0 0 34px; display:grid; place-items:center; color:#fff;
-    background: linear-gradient(135deg, #6d5df6, #9b5de5 55%, #00b8a9); box-shadow: 0 6px 16px rgba(109,93,246,.35);
+    background: linear-gradient(135deg, #, #9b5de5 55%, #00b8a9); box-shadow: 0 6px 16px rgba(109,93,246,.35);
   }
   .brand-name { font-weight:800; letter-spacing:-.02em; font-size:16.5px; line-height:1; }
   .brand-sub { font-size:10.5px; color:var(--muted); font-weight:600; letter-spacing:.08em; text-transform:uppercase; margin-top:3px; }
@@ -109,7 +109,7 @@
   }
   .btn:hover { background: var(--panel-2); color: var(--text); border-color: var(--border-strong); transform: translateY(-1px); }
   .btn:active { transform: translateY(0); }
-  .btn.primary { background: linear-gradient(135deg, #6d5df6, #8b5cf6); border-color: transparent; color:#fff; box-shadow: 0 6px 16px rgba(109,93,246,.32); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), #8b5cf6); border-color: transparent; color:#fff; box-shadow: 0 6px 16px rgba(109,93,246,.32); }
   .btn.primary:hover { filter: brightness(1.07); color:#fff; }
   .btn.icon-only { padding:8px; }
   .btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
@@ -222,7 +222,7 @@
 
   .install-card{
     border-radius: var(--radius); padding:14px; color:#fff; position:relative; overflow:hidden;
-    background: linear-gradient(135deg, #6d5df6, #9b5de5 60%, #00b8a9);
+    background: linear-gradient(135deg, var(--accent), #9b5de5 60%, #00b8a9);
   }
   .install-card h4 { margin:0 0 4px; font-size:13.5px; font-weight:700; }
   .install-card p { margin:0 0 10px; font-size:11.5px; line-height:1.55; opacity:.88; }
@@ -1712,7 +1712,7 @@ $('#btnReplaceAll').addEventListener('click', () => {
 /* ---------------- copy / download HTML / print ---------------- */
 function standaloneHtml(){
   const title = esc(currentDoc()?.title || 'Document');
-  return `<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:Georgia,serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.7;color:#1c1e26}pre{background:#f4f4f6;padding:14px;border-radius:8px;overflow:auto}code{font-family:ui-monospace,monospace}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px}blockquote{border-left:4px solid #6d5df6;margin:0;padding:4px 16px;background:#f4f2ff}</style></head><body>\n${previewEl.innerHTML}\n</body></html>`;
+  return `<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:Georgia,serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.7;color:#1c1e26}pre{background:#f4f4f6;padding:14px;border-radius:8px;overflow:auto}code{font-family:ui-monospace,monospace}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px}blockquote{border-left:4px solid var(--accent);margin:0;padding:4px 16px;background:#f4f2ff}</style></head><body>\n${previewEl.innerHTML}\n</body></html>`;
 }
 $('#btnCopyHtml').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(previewEl.innerHTML); toast('Rendered HTML copied'); }
@@ -1825,7 +1825,7 @@ function makeIcon(size){
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, size, size);
-  grad.addColorStop(0, '#6d5df6'); grad.addColorStop(.55, '#9b5de5'); grad.addColorStop(1, '#00b8a9');
+  grad.addColorStop(0, 'var(--accent)'); grad.addColorStop(.55, '#9b5de5'); grad.addColorStop(1, '#00b8a9');
   const r = size * .22;
   g.beginPath();
   g.moveTo(r, 0); g.lineTo(size - r, 0); g.quadraticCurveTo(size, 0, size, r);
@@ -1853,7 +1853,7 @@ function setupManifest(){
       display: 'standalone',
       orientation: 'any',
       background_color: '#0c0e13',
-      theme_color: '#6d5df6',
+      theme_color: 'var(--accent)',
       categories: ['productivity', 'utilities'],
       icons: [
         { src: makeIcon(192), sizes: '192x192', type: 'image/png', purpose: 'any' },
