@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="espresso">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Track caffeine intake, visualize blood levels, and know when you'll be sleep-ready." />
+<title>Caffeine Calculator — Know Your Buzz</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg: 'var(--bg)', surface: 'var(--surface)', card: 'var(--card)',
+          ink: 'var(--text)', muted: 'var(--muted)', accent: 'var(--accent)',
+          accent2: 'var(--accent2)', liquid: 'var(--liquid)', line: 'var(--line)',
+          danger: '#ff3b30'
+        },
+        borderRadius: { xl2: '1.25rem' }
+      }
+    }
+  };
+</script>
+
+<style>
+/* ============================================================
+   MODULE: Design Tokens / Themes
+   ============================================================ */
+:root {
+  --bg:#1a120e; --surface:#241812; --card:#2e1f17; --text:#f3e7d9;
+  --muted:#b09a85; --accent:#d4a05a; --accent2:#f0c987; --liquid:#6f4e37;
+  --line:#3d2a1e; --glow:rgba(212,160,90,.35);
+}
+[data-theme="latte"] {
+  --bg:#f6efe6; --surface:#fffaf3; --card:#ffffff; --text:#4b3621;
+  --muted:#8a7259; --accent:#a9744f; --accent2:#c99b76; --liquid:#8b5e3c;
+  --line:#e8dccd; --glow:rgba(169,116,79,.25);
+}
+[data-theme="cyber"] {
+  --bg:#050505; --surface:#0c0f0c; --card:#101710; --text:#eaffea;
+  --muted:#5f8a5f; --accent:#39ff14; --accent2:#00d4ff; --liquid:#39ff14;
+  --line:#1c2a1c; --glow:rgba(57,255,20,.4);
+}
+[data-theme="matcha"] {
+  --bg:#f2f5ec; --surface:#fbfdf7; --card:#ffffff; --text:#2f4a35;
+  --muted:#6d8a72; --accent:#5b8c5a; --accent2:#8fb573; --liquid:#7ba65d;
+  --line:#dde6d3; --glow:rgba(91,140,90,.25);
+}
+
+/* Smooth theme crossfade */
+body, .themed, .themed * {
+  transition: background-color .55s ease, border-color .55s ease,
+              color .55s ease, box-shadow .55s ease, fill .55s ease, stroke .55s ease;
+}
+
+html { scroll-behavior:smooth; }
+body {
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, var(--glow), transparent 60%),
+    var(--bg);
+  min-height:100dvh;
+}
+body { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+
+/* ============================================================
+   MODULE: Micro-interactions (spring physics)
+   ============================================================ */
+.spring { transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+.spring:active { transform: scale(.93); transition-duration:.08s; }
+
+/* Staggered entrance */
+@keyframes rise {
+  from { opacity:0; transform: translateY(18px) scale(.98); }
+  to   { opacity:1; transform: none; }
+}
+.reveal { animation: rise .6s cubic-bezier(.22,1,.36,1) backwards;
+          animation-delay: calc(var(--i) * 70ms); }
+
+/* ============================================================
+   MODULE: Drink Cards — tilt + pour animation
+   ============================================================ */
+.drink-card {
+  transform-style: preserve-3d;
+  transition: transform .18s ease-out, box-shadow .3s ease, border-color .3s;
+  will-change: transform;
+}
+.drink-card:hover { box-shadow: 0 12px 32px -8px var(--glow); }
+.drink-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 12px 32px -8px var(--glow); }
+.drink-card .glass {
+  position:absolute; inset:0; border-radius:inherit; overflow:hidden; pointer-events:none;
+}
+.drink-card .glass-fill {
+  position:absolute; left:0; right:0; bottom:0; height:0%;
+  background: var(--liquid); opacity:.55; border-radius: 40% 40% 0 0 / 18% 18% 0 0;
+}
+.drink-card.pouring .glass-fill { animation: pour 0.9s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes pour { 0%{height:0} 60%{height:82%} 80%{height:70%} 100%{height:76%} }
+
+/* ============================================================
+   MODULE: Caffeine Tank — waves, bubbles, danger shake
+   ============================================================ */
+.tank-cup {
+  border-radius: 1.5rem 1.5rem 3.5rem 3.5rem;
+  overflow: hidden;
+}
+.liquid {
+  position:absolute; bottom:0; left:0; right:0;
+  background: var(--liquid);
+  transition: height .9s cubic-bezier(.4,0,.2,1), background-color .6s;
+}
+.wave {
+  position:absolute; top:-14px; left:0; width:200%; height:20px;
+  animation: wave-slide 3.2s linear infinite;
+}
+.wave.back { animation-duration:5.4s; animation-direction:reverse; opacity:.45; }
+@keyframes wave-slide { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+.tank-danger .liquid { background:#ff3b30; }
+.tank-danger .tank-cup { animation: shake .45s ease-in-out infinite; }
+@keyframes shake {
+  0%,100%{transform:translateX(0)} 25%{transform:translateX(-2px)}
+  75%{transform:translateX(2px)}
+}
+.bubble {
+  position:absolute; bottom:0; border-radius:9999px;
+  background:rgba(255,255,255,.45);
+  animation: bubble-rise linear infinite;
+}
+@keyframes bubble-rise {
+  from { transform: translateY(0) scale(1); opacity:.7; }
+  to   { transform: translateY(-90%) scale(.4); opacity:0; }
+}
+
+/* ============================================================
+   MODULE: Sliders & misc
+   ============================================================ */
+input[type="range"] { accent-color: var(--accent); }
+.danger-text { color:#ff3b30; }
+::-webkit-scrollbar { width:8px; } ::-webkit-scrollbar-thumb { background:var(--line); border-radius:8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+</style>
+</head>
+
+<body class="text-ink themed antialiased">
+<div class="mx-auto max-w-6xl px-4 py-6 md:py-10">
+
+  <!-- ═══════════ HEADER ═══════════ -->
+  <header class="reveal flex flex-wrap items-center justify-between gap-4 mb-8" style="--i:0">
+    <div>
+      <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">
+        <i class="bi bi-cup-hot-fill text-accent"></i> Caffeine Calculator
+      </h1>
+      <p class="text-muted text-sm mt-1">Track intake · visualize your blood levels · protect your sleep</p>
+    </div>
+
+    <!-- Theme Switcher -->
+    <nav aria-label="Theme selector" class="flex gap-2 bg-surface border border-line rounded-full p-1.5">
+      <button data-theme-btn="espresso" class="spring w-9 h-9 rounded-full text-xs font-bold border-2 border-transparent" style="background:#6f4e37;color:#f0c987" aria-label="Espresso dark theme">E</button>
+      <button data-theme-btn="latte"    class="spring w-9 h-9 rounded-full text-xs font-bold border-2 border-transparent" style="background:#c99b76;color:#4b3621" aria-label="Latte light theme">L</button>
+      <button data-theme-btn="cyber"    class="spring w-9 h-9 rounded-full text-xs font-bold border-2 border-transparent" style="background:#39ff14;color:#000" aria-label="Cyberpunk theme">⚡</button>
+      <button data-theme-btn="matcha"   class="spring w-9 h-9 rounded-full text-xs font-bold border-2 border-transparent" style="background:#7ba65d;color:#fff" aria-label="Matcha theme">M</button>
+    </nav>
+  </header>
+
+  <main class="grid gap-6 lg:grid-cols-[1fr_380px]">
+
+    <!-- ═══════════ LEFT: SELECTOR + CONFIGURATOR ═══════════ -->
+    <div class="flex flex-col gap-6">
+
+      <section class="reveal" style="--i:1" aria-labelledby="drinks-h">
+        <h2 id="drinks-h" class="text-sm font-bold uppercase tracking-widest text-muted mb-3">Pick your poison</h2>
+        <div id="drink-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+      </section>
+
+      <section class="reveal bg-surface border border-line rounded-xl2 p-5" style="--i:2" aria-labelledby="config-h">
+        <h2 id="config-h" class="text-sm font-bold uppercase tracking-widest text-muted mb-4">Dose configurator</h2>
+
+        <div class="flex flex-wrap items-center gap-6">
+          <!-- Cup size -->
+          <div class="flex-1 min-w-[200px]" id="size-group">
+            <label for="size" class="flex justify-between text-sm mb-1">
+              <span class="font-semibold">Cup size</span>
+              <span class="text-muted"><span id="size-val" data-value="240">240</span> ml</span>
+            </label>
+            <input id="size" type="range" min="50" max="600" step="10" value="240" class="w-full" />
+          </div>
+
+          <!-- Servings incrementor -->
+          <div>
+            <span class="block text-sm font-semibold mb-1">Servings</span>
+            <div class="flex items-center gap-3">
+              <button id="dec" class="spring w-10 h-10 rounded-xl bg-card border border-line font-bold" aria-label="Decrease servings">−</button>
+              <span id="servings-val" data-value="1" class="w-8 text-center text-2xl font-extrabold tabular-nums">1</span>
+              <button id="inc" class="spring w-10 h-10 rounded-xl bg-card border border-line font-bold" aria-label="Increase servings">+</button>
+            </div>
+          </div>
+
+          <!-- Live per-entry preview + add -->
+          <div class="flex items-center gap-4">
+            <div class="text-right">
+              <div id="preview-mg" data-value="0" class="text-2xl font-extrabold tabular-nums text-accent">0</div>
+              <div class="text-xs text-muted">mg this cup</div>
+            </div>
+            <button id="add-btn" class="spring px-5 py-3 rounded-xl font-bold text-black" style="background:var(--accent)">
+              <i class="bi bi-droplet-fill"></i> Pour it
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Intake log -->
+      <section class="reveal" style="--i:3" aria-labelledby="log-h">
+        <h2 id="log-h" class="text-sm font-bold uppercase tracking-widest text-muted mb-3">Today's log</h2>
+        <div id="log" class="flex flex-wrap gap-2 min-h-[2.5rem]">
+          <p class="text-muted text-sm italic">Nothing yet — the tank awaits. ☕</p>
+        </div>
+        <button id="reset" class="spring mt-3 text-sm text-muted hover:text-danger">
+          <i class="bi bi-arrow-counterclockwise"></i> Reset day
+        </button>
+      </section>
+    </div>
+
+    <!-- ═══════════ RIGHT: TANK + ANALYTICS ═══════════ -->
+    <div class="flex flex-col gap-6">
+
+      <!-- Caffeine Tank -->
+      <section id="tank" class="reveal themed bg-surface border border-line rounded-xl2 p-6 flex flex-col items-center" style="--i:2" aria-label="Caffeine tank">
+        <div class="relative tank-cup w-44 h-60 border-4 border-line bg-card">
+          <div id="liquid" class="liquid" style="height:0%">
+            <svg class="wave" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,10 Q12.5,0 25,10 T50,10 T75,10 T100,10 T125,10 T150,10 T175,10 T200,10 V20 H0 Z" fill="var(--liquid)"/>
+            </svg>
+            <svg class="wave back" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,10 Q12.5,0 25,10 T50,10 T75,10 T100,10 T125,10 T150,10 T175,10 T200,10 V20 H0 Z" fill="var(--liquid)"/>
+            </svg>
+          </div>
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span id="tank-mg" data-value="0" class="text-4xl font-extrabold tabular-nums drop-shadow">0</span>
+          </div>
+        </div>
+        <p id="tank-msg" class="mt-4 text-sm text-muted text-center">0 / 400 mg daily limit</p>
+      </section>
+
+      <!-- Safe Zone bar -->
+      <section class="reveal bg-surface border border-line rounded-xl2 p-5" style="--i:3">
+        <div class="flex justify-between text-sm mb-2">
+          <span class="font-bold">Safe zone</span>
+          <span id="pct-label" class="text-muted tabular-nums">0%</span>
+        </div>
+        <div class="h-3 rounded-full bg-card overflow-hidden border border-line">
+          <div id="safe-bar" class="h-full rounded-full" style="width:0%;background:var(--accent);transition:width .8s cubic-bezier(.4,0,.2,1), background-color .5s"></div>
+        </div>
+      </section>
+
+      <!-- Half-life graph -->
+      <section class="reveal bg-surface border border-line rounded-xl2 p-5" style="--i:4">
+        <h2 class="text-sm font-bold uppercase tracking-widest text-muted mb-1">Metabolic half-life · 24h</h2>
+        <p class="text-xs text-muted mb-3">Assumes ~5h half-life. Dose taken <b>now</b>.</p>
+        <svg id="graph" viewBox="0 0 320 130" class="w-full" role="img" aria-label="Caffeine decay over 24 hours"></svg>
+        <p class="text-xs text-muted mt-2">In <b class="text-ink"><span id="residual">0</span> mg</b> after 24 hours.</p>
+      </section>
+
+      <!-- Sleep readiness -->
+      <section class="reveal bg-surface border border-line rounded-xl2 p-5" style="--i:5">
+        <h2 class="text-sm font-bold uppercase tracking-widest text-muted mb-2">
+          <i class="bi bi-moon-stars-fill"></i> Sleep readiness
+        </h2>
+        <div id="sleep-status" class="text-lg font-extrabold">😴 You're sleep-ready now!</div>
+        <p id="sleep-sub" class="text-sm text-muted mt-1">Caffeine below the 50 mg sleep threshold.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="reveal text-center text-xs text-muted mt-10" style="--i:6">
+    Estimates only — not medical advice. Half-life varies 1.5–9.5h by genetics, pregnancy, and meds.
+  </footer>
+</div>
+
+<script type="module">
+/* ============================================================
+   MODULE: Data — drink catalog
+   mg per 100ml (liquids) or fixed per unit (fixed: true)
+   ============================================================ */
+const DRINKS = [
+  { id:'espresso', name:'Espresso',     icon:'bi-cup-hot-fill',      mg100:210, defSize:30  },
+  { id:'drip',     name:'Drip Coffee',  icon:'bi-mug-hot',           mg100:40,  defSize:240 },
+  { id:'coldbrew', name:'Cold Brew',    icon:'bi-cup-straw',         mg100:45,  defSize:350 },
+  { id:'energy',   name:'Energy Drink', icon:'bi-lightning-charge-fill', mg100:33, defSize:250 },
+  { id:'tea',      name:'Black Tea',    icon:'bi-cup-hot',           mg100:20,  defSize:240 },
+  { id:'matcha',   name:'Matcha',       icon:'bi-flower1',           mg100:100, defSize:70  },
+  { id:'pill',     name:'Caffeine Pill',icon:'bi-capsule',           mg100:0,   fixed:200 },
+];
+const SAFE_LIMIT = 400, SLEEP_LIMIT = 50, HALF_LIFE = 5;
+
+/* ============================================================
+   MODULE: State Store (pub/sub, decoupled from DOM)
+   ============================================================ */
+const bus = new EventTarget();
+const state = { theme:'espresso', drinkId:'espresso', size:30, servings:1, entries:[] };
+
+const setState = patch => {
+  Object.assign(state, patch);
+  bus.dispatchEvent(new CustomEvent('change', { detail: state }));
+};
+const totalMg = () => state.entries.reduce((s, e) => s + e.mg, 0);
+const drinkOf = id => DRINKS.find(d => d.id === id);
+const entryMg = (d, size, servings) =>
+  d.fixed ? d.fixed * servings : Math.round(d.mg100 * size / 100 * servings);
+
+/* ============================================================
+   MODULE: Animation helpers (rolling counters)
+   ============================================================ */
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+function rollNumber(el, to, { dur = 600, suffix = '' } = {}) {
+  const from = parseFloat(el.dataset.value || 0);
+  el.dataset.value = to;
+  if (el._raf) cancelAnimationFrame(el._raf);
+  const t0 = performance.now();
+  const tick = now => {
+    const p = Math.min((now - t0) / dur, 1);
+    el.textContent = Math.round(from + (to - from) * easeOut(p)) + suffix;
+    if (p < 1) el._raf = requestAnimationFrame(tick);
+  };
+  el._raf = requestAnimationFrame(tick);
+}
+
+/* ============================================================
+   MODULE: Theme Engine
+   ============================================================ */
+const themeBtns = document.querySelectorAll('[data-theme-btn]');
+themeBtns.forEach(btn => btn.addEventListener('click', () => {
+  setState({ theme: btn.dataset.themeBtn });
+}));
+function renderTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  themeBtns.forEach(b => {
+    const on = b.dataset.themeBtn === state.theme;
+    b.style.borderColor = on ? 'var(--accent2)' : 'transparent';
+    b.setAttribute('aria-pressed', on);
+  });
+}
+
+/* ============================================================
+   MODULE: Drink Card Grid (tilt + pour + select)
+   ============================================================ */
+const grid = document.getElementById('drink-grid');
+const canHover = matchMedia('(hover: hover)').matches;
+
+DRINKS.forEach((d, i) => {
+  const card = document.createElement('button');
+  card.className = 'drink-card reveal spring relative bg-card border-2 border-line rounded-xl2 p-4 flex flex-col items-center gap-2 text-center';
+  card.style.setProperty('--i', i + 2);
+  card.dataset.id = d.id;
+  card.setAttribute('aria-label', `Select ${d.name}`);
+  card.innerHTML = `
+    <span class="glass"><span class="glass-fill"></span></span>
+    <span class="relative text-3xl text-accent" style="transform:translateZ(24px)"><i class="bi ${d.icon}"></i></span>
+    <span class="relative font-bold text-sm" style="transform:translateZ(16px)">${d.name}</span>
+    <span class="relative text-xs text-muted">${d.fixed ? d.fixed + ' mg/tab' : d.mg100 + ' mg/100ml'}</span>`;
+
+  card.addEventListener('click', () => {
+    card.classList.remove('pouring');
+    void card.offsetWidth;                 // restart animation
+    card.classList.add('pouring');
+    const d = drinkOf(card.dataset.id);
+    setState({ drinkId: d.id, size: d.defSize });
+    sizeInput.value = d.defSize;
+  });
+
+  // 3D tilt micro-interaction
+  if (canHover) {
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5;
+      const y = (e.clientY - r.top) / r.height - .5;
+      card.style.transform = `perspective(600px) rotateX(${-y * 10}deg) rotateY(${x * 10}deg) scale(1.04)`;
+    });
+    card.addEventListener('pointerleave', () => card.style.transform = '');
+  }
+  grid.appendChild(card);
+});
+
+function renderCards() {
+  grid.querySelectorAll('.drink-card').forEach(c => {
+    const on = c.dataset.id === state.drinkId;
+    c.classList.toggle('selected', on);
+    c.setAttribute('aria-pressed', on);
+  });
+  // Fixed-dose drinks (pills): disable size slider
+  const d = drinkOf(state.drinkId);
+  sizeInput.disabled = !!d.fixed;
+  sizeGroup.style.opacity = d.fixed ? .4 : 1;
+}
+
+/* ============================================================
+   MODULE: Dose Configurator
+   ============================================================ */
+const sizeInput  = document.getElementById('size');
+const sizeGroup  = document.getElementById('size-group');
+const sizeVal    = document.getElementById('size-val');
+const servVal    = document.getElementById('servings-val');
+const previewMg  = document.getElementById('preview-mg');
+
+sizeInput.addEventListener('input', () => {
+  rollNumber(sizeVal, +sizeInput.value, { dur: 200 });
+  setState({ size: +sizeInput.value });
+});
+document.getElementById('inc').addEventListener('click', () =>
+  setState({ servings: Math.min(state.servings + 1, 12) }));
+document.getElementById('dec').addEventListener('click', () =>
+  setState({ servings: Math.max(state.servings - 1, 1) }));
+
+function renderConfig() {
+  rollNumber(servVal, state.servings, { dur: 250 });
+  rollNumber(previewMg, entryMg(drinkOf(state.drinkId), state.size, state.servings), { dur: 350 });
+}
+
+document.getElementById('add-btn').addEventListener('click', () => {
+  const d = drinkOf(state.drinkId);
+  setState({ entries: [...state.entries, { id: crypto.randomUUID(), drink: d.name, icon: d.icon,
+             mg: entryMg(d, state.size, state.servings) }] });
+});
+document.getElementById('reset').addEventListener('click', () => setState({ entries: [] }));
+
+/* ============================================================
+   MODULE: Intake Log (event delegation)
+   ============================================================ */
+const logEl = document.getElementById('log');
+logEl.addEventListener('click', e => {
+  const chip = e.target.closest('[data-entry]');
+  if (chip) setState({ entries: state.entries.filter(x => x.id !== chip.dataset.entry) });
+});
+function renderLog() {
+  if (!state.entries.length) {
+    logEl.innerHTML = '<p class="text-muted text-sm italic">Nothing yet — the tank awaits. ☕</p>';
+    return;
+  }
+  logEl.textContent = '';
+  state.entries.forEach(en => {
+    const chip = document.createElement('button');
+    chip.className = 'spring flex items-center gap-1.5 bg-card border border-line rounded-full px-3 py-1.5 text-sm';
+    chip.dataset.entry = en.id;
+    chip.title = 'Click to remove';
+    const ic = document.createElement('i'); ic.className = `bi ${en.icon} text-accent`;
+    const tx = document.createElement('span'); tx.textContent = `${en.drink} · ${en.mg}mg ✕`;
+    chip.append(ic, tx);
+    logEl.appendChild(chip);
+  });
+}
+
+/* ============================================================
+   MODULE: Caffeine Tank (fill, waves, bubbles, danger)
+   ============================================================ */
+const tank = document.getElementById('tank');
+const liquid = document.getElementById('liquid');
+const tankMg = document.getElementById('tank-mg');
+const tankMsg = document.getElementById('tank-msg');
+const safeBar = document.getElementById('safe-bar');
+const pctLabel = document.getElementById('pct-label');
+let bubblesOn = false;
+
+function renderTank() {
+  const total = totalMg();
+  const danger = total > SAFE_LIMIT;
+  const pct = Math.min(total / SAFE_LIMIT, 1) * 92;
+
+  liquid.style.height = pct + '%';
+  tank.classList.toggle('tank-danger', danger);
+  rollNumber(tankMg, total, { dur: 800 });
+  tankMsg.textContent = danger
+    ? `⚠️ ${total}mg — over the ${SAFE_LIMIT}mg limit! Slow down.`
+    : `${total} / ${SAFE_LIMIT} mg daily limit`;
+  tankMsg.classList.toggle('danger-text', danger);
+
+  safeBar.style.width = pct + '%';
+  safeBar.style.background = danger ? '#ff3b30' : 'var(--accent)';
+  pctLabel.textContent = Math.round(Math.min(total / SAFE_LIMIT, 1) * 100) + '%';
+
+  // Boiling bubbles only while in danger
+  if (danger && !bubblesOn) {
+    bubblesOn = true;
+    for (let i = 0; i < 12; i++) {
+      const b = document.createElement('span');
+      b.className = 'bubble';
+      const s = 4 + Math.random() * 8;
+      Object.assign(b.style, {
+        width: s + 'px', height: s + 'px',
+        left: Math.random() * 90 + 5 + '%',
+        animationDuration: (1 + Math.random() * 1.6) + 's',
+        animationDelay: Math.random() * 1.5 + 's'
+      });
+      liquid.appendChild(b);
+    }
+  } else if (!danger && bubblesOn) {
+    bubblesOn = false;
+    liquid.querySelectorAll('.bubble').forEach(b => b.remove());
+  }
+}
+
+/* ============================================================
+   MODULE: Half-Life Graph (SVG decay curve)
+   ============================================================ */
+const graph = document.getElementById('graph');
+const NS = 'http://www.w3.org/2000/svg';
+const residual = document.getElementById('residual');
+
+function renderGraph() {
+  const total = totalMg();
+  const W = 320, H = 130, PAD = 8, MAX = 600;
+  graph.textContent = '';
+  const color = total > SAFE_LIMIT ? '#ff3b30' : 'var(--accent)';
+
+  const y = mg => H - PAD - (mg / MAX) * (H - PAD * 2);
+  const x = h  => PAD + (h / 24) * (W - PAD * 2);
+
+  // gridlines every 6h
+  for (let h = 0; h <= 24; h += 6) {
+    const line = document.createElementNS(NS, 'line');
+    Object.entries({ x1:x(h), x2:x(h), y1:PAD, y2:H-PAD, stroke:'var(--line)', 'stroke-width':1 })
+      .forEach(([k,v]) => line.setAttribute(k, v));
+    graph.appendChild(line);
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', x(h)); t.setAttribute('y', H - PAD + 0); t.setAttribute('fill', 'var(--muted)');
+    t.setAttribute('font-size', '9'); t.setAttribute('text-anchor', 'middle');
+    t.textContent = h + 'h';
+    graph.appendChild(t);
+  }
+
+  if (total > 0) {
+    const pts = Array.from({ length: 49 }, (_, i) => {
+      const h = i / 2;
+      return `${x(h).toFixed(1)},${y(total * Math.pow(0.5, h / HALF_LIFE)).toFixed(1)}`;
+    });
+    const area = document.createElementNS(NS, 'polygon');
+    area.setAttribute('points', `${x(0)},${H-PAD} ${pts.join(' ')} ${x(24)},${H-PAD}`);
+    area.setAttribute('fill', color); area.setAttribute('opacity', '.15');
+    const path = document.createElementNS(NS, 'polyline');
+    path.setAttribute('points', pts.join(' '));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', '2.5');
+    path.setAttribute('stroke-linecap', 'round');
+    graph.append(area, path);
+    residual.textContent = Math.round(total * Math.pow(0.5, 24 / HALF_LIFE));
+  } else {
+    residual.textContent = '0';
+  }
+}
+
+/* ============================================================
+   MODULE: Sleep Readiness
+   ============================================================ */
+const sleepStatus = document.getElementById('sleep-status');
+const sleepSub = document.getElementById('sleep-sub');
+
+function renderSleep() {
+  const total = totalMg();
+  if (total <= SLEEP_LIMIT) {
+    sleepStatus.textContent = "😴 You're sleep-ready now!";
+    sleepSub.textContent = `Caffeine (${total}mg) is below the ${SLEEP_LIMIT}mg sleep threshold.`;
+    return;
+  }
+  const hours = HALF_LIFE * Math.log2(total / SLEEP_LIMIT);
+  const h = Math.floor(hours), m = Math.round((hours - h) * 60);
+  const target = new Date(Date.now() + hours * 3600e3);
+  sleepStatus.textContent = `⏳ Sleep-ready in ${h}h ${m}m`;
+  sleepSub.textContent = `Around ${target.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} — when caffeine drops below ${SLEEP_LIMIT}mg.`;
+}
+setInterval(renderSleep, 30_000); // keep target clock fresh
+
+/* ============================================================
+   MODULE: Render pipeline (single subscriber)
+   ============================================================ */
+bus.addEventListener('change', () => {
+  renderTheme(); renderCards(); renderConfig();
+  renderLog();   renderTank(); renderGraph(); renderSleep();
+});
+
+// Boot
+setState({});
+</script>
+</body>
+</html>
+
