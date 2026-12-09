@@ -1,0 +1,493 @@
+/* ═══════════════════════════════════════════════════════════════
+   Caffeine Calculator — theme tokens, components & animations
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─────────────── THEME TOKENS ─────────────── */
+:root {
+  --bg: #14100c;
+  --bg-grad: radial-gradient(1200px 600px at 80% -10%, #2b2018 0%, transparent 60%);
+  --surface: #1e1813;
+  --surface-2: #2a221b;
+  --border: rgba(230, 195, 130, 0.14);
+  --text: #f2e8da;
+  --muted: #a3937f;
+  --accent: #e0aa3e;
+  --accent-soft: rgba(224, 170, 62, 0.14);
+  --liquid-a: #e0aa3e;
+  --liquid-b: #a8752a;
+  --danger: #ef4444;
+  --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --card-tilt: rgba(224, 170, 62, 0.25);
+}
+
+[data-theme="latte"] {
+  --bg: #f6efe4;
+  --bg-grad: radial-gradient(1200px 600px at 80% -10%, #fdf8ef 0%, transparent 60%);
+  --surface: #fffaf2;
+  --surface-2: #f1e6d3;
+  --border: rgba(93, 64, 40, 0.14);
+  --text: #4a3423;
+  --muted: #8d7358;
+  --accent: #a8703f;
+  --accent-soft: rgba(168, 112, 63, 0.13);
+  --liquid-a: #c8935f;
+  --liquid-b: #8a5a30;
+  --danger: #dc2626;
+  --shadow: 0 12px 28px -14px rgba(93, 64, 40, 0.35);
+  --card-tilt: rgba(168, 112, 63, 0.28);
+}
+
+[data-theme="cyber"] {
+  --bg: #050807;
+  --bg-grad:
+    radial-gradient(900px 500px at 90% -10%, rgba(0, 229, 255, 0.12) 0%, transparent 55%),
+    radial-gradient(900px 500px at 0% 110%, rgba(57, 255, 20, 0.10) 0%, transparent 55%);
+  --surface: #0a0f0d;
+  --surface-2: #101a14;
+  --border: rgba(57, 255, 20, 0.22);
+  --text: #d8ffe8;
+  --muted: #5fa884;
+  --accent: #39ff14;
+  --accent-soft: rgba(57, 255, 20, 0.12);
+  --liquid-a: #39ff14;
+  --liquid-b: #00e5ff;
+  --danger: #ff2957;
+  --shadow: 0 12px 32px -12px rgba(57, 255, 20, 0.18);
+  --card-tilt: rgba(57, 255, 20, 0.35);
+}
+
+[data-theme="matcha"] {
+  --bg: #eef1e6;
+  --bg-grad: radial-gradient(1200px 600px at 80% -10%, #f7f9f0 0%, transparent 60%);
+  --surface: #f8faf1;
+  --surface-2: #e4e9d6;
+  --border: rgba(46, 92, 56, 0.16);
+  --text: #2c4634;
+  --muted: #748a74;
+  --accent: #3d7a4e;
+  --accent-soft: rgba(61, 122, 78, 0.13);
+  --liquid-a: #7cb26f;
+  --liquid-b: #3d7a4e;
+  --danger: #d4453c;
+  --shadow: 0 12px 28px -14px rgba(46, 92, 56, 0.3);
+  --card-tilt: rgba(61, 122, 78, 0.3);
+}
+
+/* ─────────────── BASE ─────────────── */
+* { -webkit-tap-highlight-color: transparent; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background-color: var(--bg);
+  background-image: var(--bg-grad);
+  color: var(--text);
+  transition: background-color 0.6s ease, color 0.6s ease;
+}
+
+.text-muted { color: var(--muted); }
+.text-accent { color: var(--accent); }
+.bg-accent-soft { background: var(--accent-soft); }
+
+/* Smooth theme cross-fade for themeable surfaces */
+.card, .header-blur, .btn-spring, .stepper, .unit-toggle, .unit-btn,
+.drink-card, .stat-chip, .progress-track, .slider, .theme-btn, .logo-badge {
+  transition:
+    background-color 0.6s ease,
+    border-color 0.6s ease,
+    color 0.6s ease,
+    box-shadow 0.3s ease,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ─────────────── HEADER ─────────────── */
+.header-blur {
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo-badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.theme-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.theme-btn:hover { border-color: var(--accent); }
+
+/* ─────────────── CARDS ─────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+/* ─────────────── BUTTONS / SPRING ─────────────── */
+.btn-spring { cursor: pointer; user-select: none; }
+.btn-spring:active { transform: scale(0.9); transition-duration: 0.06s; }
+
+.stepper {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.8rem;
+}
+.stepper:hover { border-color: var(--accent); color: var(--accent); }
+
+.unit-toggle { background: var(--surface-2); border: 1px solid var(--border); }
+.unit-btn { color: var(--muted); }
+.unit-btn.active {
+  background: var(--accent);
+  color: var(--bg);
+}
+[data-theme="cyber"] .unit-btn.active { color: #050807; }
+
+/* ─────────────── DRINK GRID ─────────────── */
+.drink-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  padding: 0.9rem 0.8rem 0.8rem;
+  cursor: pointer;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  perspective: 600px;
+  will-change: transform;
+}
+.drink-card:hover {
+  border-color: var(--card-tilt);
+  box-shadow: 0 16px 34px -14px var(--card-tilt);
+}
+.drink-card.selected {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, var(--accent-soft), transparent 70%), var(--surface);
+}
+.drink-card.selected::after {
+  content: "\F26A"; /* bi-check-circle-fill */
+  font-family: "bootstrap-icons";
+  position: absolute;
+  top: 0.55rem;
+  right: 0.65rem;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+.drink-icon-wrap {
+  position: relative;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin: 0 auto 0.6rem;
+  border-radius: 1rem;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  color: var(--accent);
+  overflow: hidden;
+}
+
+/* "Pouring" liquid overlay inside the icon */
+.pour-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: linear-gradient(180deg, var(--liquid-a), var(--liquid-b));
+  opacity: 0.55;
+  pointer-events: none;
+}
+.pour-fill::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: -20%;
+  width: 140%;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--liquid-a);
+  animation: pour-wave 1.1s ease-in-out infinite;
+}
+@keyframes pour-wave {
+  0%, 100% { transform: translateX(-6%) scaleY(1); }
+  50%      { transform: translateX(6%) scaleY(1.6); }
+}
+
+.drink-name  { font-weight: 600; font-size: 0.8rem; line-height: 1.15; }
+.drink-mg    { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+
+/* ─────────────── SLIDERS ─────────────── */
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  outline: none;
+  cursor: pointer;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.slider::-webkit-slider-thumb:hover { transform: scale(1.15); }
+.slider::-webkit-slider-thumb:active { cursor: grabbing; transform: scale(0.95); }
+.slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+}
+
+/* ─────────────── ROLLING NUMBERS ─────────────── */
+.num-display {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.num-display.tick-up   { animation: num-tick-up 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.num-display.tick-down { animation: num-tick-down 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes num-tick-up {
+  0%   { transform: translateY(38%); opacity: 0; }
+  100% { transform: translateY(0);    opacity: 1; }
+}
+@keyframes num-tick-down {
+  0%   { transform: translateY(-38%); opacity: 0; }
+  100% { transform: translateY(0);    opacity: 1; }
+}
+
+/* ─────────────── TANK ─────────────── */
+.tank-stage { padding: 0 0.5rem; }
+.tank-wrap { position: relative; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.25)); }
+
+.tank {
+  position: relative;
+  width: 148px;
+  height: 190px;
+  border: 4px solid var(--border);
+  border-top-width: 3px;
+  border-radius: 18px 18px 34px 34px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.tank-handle {
+  position: absolute;
+  right: -34px;
+  top: 34px;
+  width: 44px;
+  height: 74px;
+  border: 4px solid var(--border);
+  border-left: none;
+  border-radius: 0 26px 26px 0;
+}
+
+.tank-shine {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  width: 12px;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02));
+  pointer-events: none;
+}
+
+.tank-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, transparent calc(25% - 1px), var(--border) calc(25% - 1px), var(--border) 25%, transparent 25%) no-repeat,
+    linear-gradient(to top, transparent calc(50% - 1px), var(--border) calc(50% - 1px), var(--border) 50%, transparent 50%) no-repeat,
+    linear-gradient(to top, transparent calc(75% - 1px), var(--border) calc(75% - 1px), var(--border) 75%, transparent 75%) no-repeat;
+  background-size: 34% 100%;
+  background-position: right 0 top 0, right 0 top 0, right 0 top 0;
+}
+
+.tank-liquid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: linear-gradient(180deg, var(--liquid-a), var(--liquid-b));
+  transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1), background 0.6s ease;
+}
+
+/* Waving surface */
+.tank-liquid::before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: -55%;
+  width: 210%;
+  height: 26px;
+  border-radius: 42% 46% 0 0;
+  background: var(--liquid-a);
+  animation: wave-roll 3.2s linear infinite;
+  transition: background 0.6s ease;
+}
+@keyframes wave-roll {
+  from { transform: translateX(0) rotate(0.6deg); }
+  50%  { transform: translateX(4%) rotate(-0.6deg); }
+  to   { transform: translateX(0) rotate(0.6deg); }
+}
+
+/* Danger state */
+.tank-wrap.danger .tank-liquid {
+  background: linear-gradient(180deg, var(--danger), color-mix(in srgb, var(--danger) 55%, #000));
+}
+.tank-wrap.danger .tank-liquid::before {
+  background: var(--danger);
+  animation-duration: 0.9s;
+}
+.tank-wrap.danger {
+  animation: tank-shake 0.45s ease-in-out infinite;
+}
+@keyframes tank-shake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25%      { transform: translateX(-2px) rotate(-0.4deg); }
+  75%      { transform: translateX(2px) rotate(0.4deg); }
+}
+
+/* Boiling bubbles */
+.tank-bubbles { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+.tank-wrap.danger .tank-bubbles { opacity: 1; }
+.tank-bubbles span {
+  position: absolute;
+  bottom: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  animation: bubble-rise 1.6s ease-in infinite;
+}
+@keyframes bubble-rise {
+  0%   { transform: translateY(0) scale(0.6); opacity: 0; }
+  20%  { opacity: 0.9; }
+  100% { transform: translateY(-150px) scale(1.15); opacity: 0; }
+}
+
+.tank-mg-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+[data-theme="latte"] .tank-mg-overlay,
+[data-theme="matcha"] .tank-mg-overlay {
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+/* ─────────────── PROGRESS BAR ─────────────── */
+.progress-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--liquid-a), var(--liquid-b));
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1), background 0.6s ease;
+}
+.progress-limit {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 80%; /* 400 mg of 500 mg track */
+  width: 2px;
+  background: var(--muted);
+  opacity: 0.6;
+}
+.progress-bar.over { background: linear-gradient(90deg, var(--danger), #b91c1c); }
+
+/* ─────────────── SLEEP RING ─────────────── */
+.sleep-arc { transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.6s ease; }
+
+.stat-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+/* ─────────────── GRAPH ─────────────── */
+#graph svg { width: 100%; height: auto; display: block; }
+.graph-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  animation: draw-line 1.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes draw-line { to { stroke-dashoffset: 0; } }
+
+.graph-area { fill: url(#graphFill); }
+.graph-fill-stop-a { stop-color: var(--accent); stop-opacity: 0.35; }
+.graph-fill-stop-b { stop-color: var(--accent); stop-opacity: 0; }
+
+.graph-marker { transition: cx 0.25s ease, cy 0.25s ease; }
+.graph-grid { stroke: var(--border); stroke-width: 1; }
+.graph-label { fill: var(--muted); font-size: 9px; font-weight: 600; }
+.graph-threshold { stroke: var(--danger); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.7; }
+
+/* ─────────────── REVEAL (staggered entry) ─────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  animation: reveal-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes reveal-in {
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ─────────────── CYBER EXTRAS ─────────────── */
+[data-theme="cyber"] .card { box-shadow: var(--shadow), inset 0 0 0 1px rgba(57, 255, 20, 0.06); }
+[data-theme="cyber"] .logo-badge,
+[data-theme="cyber"] .drink-card.selected {
+  text-shadow: 0 0 12px var(--accent);
+}
+[data-theme="cyber"] .font-display { letter-spacing: 0.01em; }
+
+/* ─────────────── REDUCED MOTION ─────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

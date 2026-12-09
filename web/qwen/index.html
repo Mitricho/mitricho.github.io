@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="espresso">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caffeine Calculator — Know Your Buzz</title>
+  <meta name="description" content="Track your caffeine intake, visualize your limit, and predict your sleep readiness." />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Sora', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            body: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body class="font-body min-h-screen antialiased">
+
+  <!-- ═══════════════ HEADER ═══════════════ -->
+  <header class="sticky top-0 z-40 header-blur reveal" style="--d: 0ms">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="logo-badge w-10 h-10 rounded-2xl grid place-items-center text-xl shrink-0">
+          <i class="bi bi-cup-hot-fill"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display font-bold text-lg leading-tight truncate">Caffeine Calculator</h1>
+          <p class="text-xs text-muted truncate hidden sm:block">Know your buzz. Respect the grind.</p>
+        </div>
+      </div>
+
+      <button id="theme-toggle" class="btn-spring theme-btn flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold" aria-label="Cycle theme">
+        <i id="theme-icon" class="bi bi-mug-hot text-base"></i>
+        <span id="theme-name" class="hidden sm:inline">Espresso</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══════════════ MAIN ═══════════════ -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+    <div class="grid gap-6 lg:grid-cols-5 lg:items-start mt-4">
+
+      <!-- ─────────── LEFT COLUMN ─────────── -->
+      <div class="lg:col-span-3 grid gap-6">
+
+        <!-- Drink Selector -->
+        <section class="reveal" style="--d: 90ms" aria-labelledby="drinks-heading">
+          <div class="flex items-end justify-between mb-3 px-1">
+            <h2 id="drinks-heading" class="font-display font-bold text-base sm:text-lg flex items-center gap-2">
+              <i class="bi bi-collection text-accent"></i> Pick your poison
+            </h2>
+            <span class="text-xs text-muted">tap to pour</span>
+          </div>
+          <div id="drink-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3" role="listbox" aria-label="Caffeine sources"></div>
+        </section>
+
+        <!-- Dose Configurator -->
+        <section class="card reveal p-5 sm:p-6" style="--d: 180ms" aria-labelledby="config-heading">
+          <div class="flex items-center justify-between mb-5">
+            <h2 id="config-heading" class="font-display font-bold text-base sm:text-lg flex items-center gap-2">
+              <i class="bi bi-sliders text-accent"></i> Dose configurator
+            </h2>
+            <!-- Unit toggle -->
+            <div class="unit-toggle flex rounded-full p-1 gap-1" role="group" aria-label="Units">
+              <button class="unit-btn btn-spring rounded-full px-3 py-1 text-xs font-bold" data-unit="ml">ml</button>
+              <button class="unit-btn btn-spring rounded-full px-3 py-1 text-xs font-bold" data-unit="oz">oz</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 mb-5">
+            <div id="cfg-drink-icon" class="w-11 h-11 rounded-xl grid place-items-center text-xl text-accent bg-accent-soft shrink-0">
+              <i class="bi bi-cup-hot-fill"></i>
+            </div>
+            <div class="min-w-0">
+              <p id="cfg-drink-name" class="font-display font-bold leading-tight truncate">Espresso</p>
+              <p id="cfg-per-serving" class="text-xs text-muted">≈ 64 mg per shot</p>
+            </div>
+          </div>
+
+          <!-- Cup size -->
+          <div class="mb-6">
+            <div class="flex items-center justify-between mb-2">
+              <label for="cfg-size-slider" class="text-sm font-semibold text-muted">Cup size</label>
+              <div class="flex items-center gap-2">
+                <button id="cfg-size-minus" class="stepper btn-spring" aria-label="Decrease size"><i class="bi bi-dash-lg"></i></button>
+                <span id="cfg-size-value" class="num-display font-display font-bold text-lg w-24 text-center">30 ml</span>
+                <button id="cfg-size-plus" class="stepper btn-spring" aria-label="Increase size"><i class="bi bi-plus-lg"></i></button>
+              </div>
+            </div>
+            <input id="cfg-size-slider" type="range" class="slider w-full" min="15" max="90" step="5" value="30" />
+            <p id="cfg-note" class="text-[11px] text-muted mt-1.5">A classic single shot.</p>
+          </div>
+
+          <!-- Servings -->
+          <div>
+            <div class="flex items-center justify-between">
+              <label class="text-sm font-semibold text-muted">Servings</label>
+              <div class="flex items-center gap-2">
+                <button id="cfg-serving-minus" class="stepper btn-spring" aria-label="Decrease servings"><i class="bi bi-dash-lg"></i></button>
+                <span id="cfg-serving-value" class="num-display font-display font-bold text-lg w-10 text-center">1</span>
+                <button id="cfg-serving-plus" class="stepper btn-spring" aria-label="Increase servings"><i class="bi bi-plus-lg"></i></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Half-life graph -->
+        <section class="card reveal p-5 sm:p-6" style="--d: 360ms" aria-labelledby="graph-heading">
+          <div class="flex items-center justify-between mb-1">
+            <h2 id="graph-heading" class="font-display font-bold text-base sm:text-lg flex items-center gap-2">
+              <i class="bi bi-graph-down-arrow text-accent"></i> Metabolic half-life
+            </h2>
+            <span id="graph-current" class="text-xs font-bold px-2.5 py-1 rounded-full bg-accent-soft text-accent">0 mg</span>
+          </div>
+          <p class="text-xs text-muted mb-4">Blood caffeine decay over 24 h — half-life ≈ 5 h.</p>
+
+          <div id="graph" class="w-full" role="img" aria-label="Caffeine decay chart"></div>
+
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-2">
+              <label for="graph-slider" class="text-sm font-semibold text-muted">Consumed how long ago?</label>
+              <span id="graph-slider-value" class="text-xs font-bold text-accent">just now</span>
+            </div>
+            <input id="graph-slider" type="range" class="slider w-full" min="0" max="24" step="0.5" value="0" />
+          </div>
+        </section>
+      </div>
+
+      <!-- ─────────── RIGHT COLUMN ─────────── -->
+      <div class="lg:col-span-2 grid gap-6">
+
+        <!-- Caffeine Tank -->
+        <section class="card reveal p-6 text-center" style="--d: 270ms" aria-labelledby="tank-heading">
+          <h2 id="tank-heading" class="font-display font-bold text-base sm:text-lg flex items-center justify-center gap-2 mb-5">
+            <i class="bi bi-battery-charging text-accent"></i> Caffeine tank
+          </h2>
+
+          <div class="tank-stage flex justify-center mb-5">
+            <div id="tank-wrap" class="tank-wrap">
+              <div class="tank">
+                <div id="tank-liquid" class="tank-liquid">
+                  <div id="tank-bubbles" class="tank-bubbles"></div>
+                </div>
+                <div class="tank-ticks" aria-hidden="true"></div>
+                <div class="tank-shine" aria-hidden="true"></div>
+                <div class="tank-mg-overlay">
+                  <span id="tank-mg" class="num-display font-display font-extrabold text-3xl sm:text-4xl">0</span>
+                  <span class="text-xs font-semibold opacity-80 -mt-1">mg total</span>
+                </div>
+              </div>
+              <div class="tank-handle" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <p id="tank-status" class="font-display font-bold text-sm mb-4">Feeling fine ☕</p>
+
+          <!-- Safe zone progress -->
+          <div class="text-left">
+            <div class="flex items-center justify-between text-xs font-semibold text-muted mb-1.5">
+              <span>Safe zone</span>
+              <span id="progress-label">0 / 400 mg</span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-bar" class="progress-bar"></div>
+              <div class="progress-limit" aria-hidden="true"></div>
+            </div>
+            <p class="text-[11px] text-muted mt-1.5">Daily recommended maximum: 400 mg for healthy adults.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 mt-5">
+            <button id="tank-add-btn" class="btn-spring rounded-xl py-2.5 font-display font-bold text-sm add-btn">
+              <i class="bi bi-plus-circle-fill me-1"></i> Pour it in
+            </button>
+            <button id="tank-clear-btn" class="btn-spring rounded-xl py-2.5 font-display font-bold text-sm clear-btn">
+              <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+            </button>
+          </div>
+        </section>
+
+        <!-- Sleep readiness -->
+        <section class="card reveal p-6" style="--d: 450ms" aria-labelledby="sleep-heading">
+          <h2 id="sleep-heading" class="font-display font-bold text-base sm:text-lg flex items-center gap-2 mb-4">
+            <i class="bi bi-moon-stars-fill text-accent"></i> Sleep readiness
+          </h2>
+
+          <div class="sleep-ring-wrap flex items-center gap-4">
+            <div class="sleep-ring relative shrink-0">
+              <svg viewBox="0 0 100 100" class="w-24 h-24 -rotate-90">
+                <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface-2)" stroke-width="9" />
+                <circle id="sleep-arc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="9"
+                        stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9" class="sleep-arc" />
+              </svg>
+              <div class="absolute inset-0 grid place-items-center">
+                <i class="bi bi-moon-fill text-2xl text-accent"></i>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <p id="sleep-countdown" class="num-display font-display font-bold text-xl leading-tight">—</p>
+              <p id="sleep-sub" class="text-xs text-muted mt-1">Until your caffeine drops below sleep threshold (50 mg).</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mt-5">
+            <div class="stat-chip rounded-xl p-3">
+              <p class="text-[11px] text-muted font-semibold mb-0.5">In your bloodstream</p>
+              <p class="font-display font-bold"><span id="stat-current" class="num-display">0</span> mg</p>
+            </div>
+            <div class="stat-chip rounded-xl p-3">
+              <p class="text-[11px] text-muted font-semibold mb-0.5">Coffee equivalents</p>
+              <p class="font-display font-bold"><span id="stat-cups" class="num-display">0</span> cups</p>
+            </div>
+          </div>
+        </section>
+
+        <p class="reveal text-[11px] text-muted text-center px-4 leading-relaxed" style="--d: 540ms">
+          <i class="bi bi-info-circle me-1"></i>
+          Estimates only — caffeine sensitivity varies wildly. Not medical advice.
+          If you can read this at 2 AM, maybe skip the third espresso.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ═══════════════ MODULES ═══════════════ -->
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/anim.js"></script>
+  <script src="js/grid.js"></script>
+  <script src="js/configurator.js"></script>
+  <script src="js/tank.js"></script>
+  <script src="js/graph.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
