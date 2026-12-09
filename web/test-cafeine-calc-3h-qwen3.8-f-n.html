@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="espresso">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caffeine Lab — Dose, Track & Decay</title>
+
+<!-- theme pre-paint (no flash) -->
+<script>
+  try{ const t=localStorage.getItem('cl-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        display: ['"Bricolage Grotesque"','ui-sans-serif','system-ui'],
+        body: ['Outfit','ui-sans-serif','system-ui'],
+        num: ['"Space Grotesk"','ui-monospace','monospace']
+      },
+      colors: {
+        bg:'rgb(var(--bg) / <alpha-value>)',
+        surface:'rgb(var(--surface) / <alpha-value>)',
+        surface2:'rgb(var(--surface-2) / <alpha-value>)',
+        ink:'rgb(var(--ink) / <alpha-value>)',
+        muted:'rgb(var(--muted) / <alpha-value>)',
+        line:'rgb(var(--line) / <alpha-value>)',
+        accent:'rgb(var(--accent) / <alpha-value>)',
+        accent2:'rgb(var(--accent-2) / <alpha-value>)',
+        good:'rgb(var(--good) / <alpha-value>)',
+        warn:'rgb(var(--warn) / <alpha-value>)',
+        bad:'rgb(var(--bad) / <alpha-value>)'
+      }
+    }
+  }
+}
+</script>
+
+<style>
+/* ============================================================
+   1. THEME ENGINE — 4 palettes as RGB triplets (Tailwind alpha-friendly)
+   ============================================================ */
+:root{
+  --font-display:'Bricolage Grotesque'; --font-body:'Outfit'; --font-num:'Space Grotesk';
+  --r-lg:22px; --r-md:16px; --r-sm:11px;
+}
+html[data-theme="espresso"]{
+  color-scheme:dark;
+  --bg:19 13 10; --bg-2:29 20 15; --surface:31 22 18; --surface-2:43 30 23;
+  --ink:245 235 224; --muted:174 149 130; --line:58 40 31;
+  --accent:217 155 84; --accent-2:255 206 132;
+  --liquid-1:#efbc78; --liquid-2:#a4602a;
+  --good:124 201 111; --warn:232 163 60; --bad:233 84 60;
+  --grain:.05; --glow:.35;
+}
+html[data-theme="latte"]{
+  color-scheme:light;
+  --bg:246 238 227; --bg-2:240 229 214; --surface:255 251 245; --surface-2:246 237 225;
+  --ink:57 39 26; --muted:126 104 86; --line:229 215 197;
+  --accent:146 90 47; --accent-2:191 138 84;
+  --liquid-1:#c08a54; --liquid-2:#6f4222;
+  --good:74 148 74; --warn:186 122 26; --bad:191 57 43;
+  --grain:.08; --glow:.18;
+}
+html[data-theme="cyber"]{
+  color-scheme:dark;
+  --bg:4 6 9; --bg-2:8 12 17; --surface:11 16 21; --surface-2:16 24 31;
+  --ink:214 255 231; --muted:104 148 140; --line:26 46 48;
+  --accent:57 255 136; --accent-2:0 212 255;
+  --liquid-1:#39ff88; --liquid-2:#00cfff;
+  --good:57 255 136; --warn:255 196 0; --bad:255 64 96;
+  --grain:.03; --glow:.6;
+}
+html[data-theme="matcha"]{
+  color-scheme:light;
+  --bg:236 241 228; --bg-2:229 237 219; --surface:247 250 240; --surface-2:233 241 223;
+  --ink:29 51 36; --muted:101 124 104; --line:212 224 203;
+  --accent:74 124 63; --accent-2:33 64 42;
+  --liquid-1:#8cc07a; --liquid-2:#386a35;
+  --good:52 122 60; --warn:163 129 32; --bad:176 57 43;
+  --grain:.07; --glow:.16;
+}
+
+/* ============================================================
+   2. BASE + AMBIENT BACKGROUND
+   ============================================================ */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:var(--font-body);
+  background:rgb(var(--bg)); color:rgb(var(--ink));
+  min-height:100svh; overflow-x:hidden;
+  transition:background-color .7s ease, color .7s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity .7s ease}
+.ambient .halo{position:absolute;border-radius:50%;filter:blur(70px);opacity:calc(var(--glow) * 1.1);transition:opacity .7s ease}
+.halo.a{width:52vw;height:52vw;left:-12vw;bottom:-18vw;background:rgb(var(--accent)/.30);animation:drift1 26s ease-in-out infinite}
+.halo.b{width:40vw;height:40vw;right:-10vw;bottom:-14vw;background:rgb(var(--accent-2)/.24);animation:drift2 34s ease-in-out infinite}
+.halo.c{width:34vw;height:34vw;right:18vw;bottom:44vh;background:rgb(var(--accent)/.14);animation:drift1 40s ease-in-out infinite reverse}
+.ambient .bean{position:absolute;border-radius:50% 50% 48% 52%/54% 46% 54% 46%;
+  border:1px solid rgb(var(--accent)/.22);background:rgb(var(--accent)/.05);
+  animation:float 18s ease-in-out infinite}
+.ambient .bean.b1{width:78px;height:52px;left:6%;top:22%;animation-duration:22s}
+.ambient .bean.b2{width:44px;height:30px;left:24%;top:74%;animation-duration:16s;animation-delay:-6s}
+.ambient .bean.b3{width:120px;height:80px;right:8%;top:12%;animation-duration:28s;animation-delay:-11s}
+body::after{ /* grain */
+  content:'';position:fixed;inset:0;z-index:1;pointer-events:none;opacity:var(--grain);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grainShift 7s steps(6) infinite;
+}
+html[data-theme="cyber"] .scanlines{ /* cyber flourish */
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.14;
+  background:repeating-linear-gradient(180deg,rgba(57,255,136,.16) 0 1px,transparent 1px 4px);
+  animation:scan 9s linear infinite;
+}
+@keyframes scan{to{transform:translateY(4px)}}
+@keyframes drift1{50%{transform:translate3d(6vw,-4vh,0) scale(1.15)}}
+@keyframes drift2{50%{transform:translate3d(-5vw,5vh,0) scale(1.2)}}
+@keyframes float{50%{transform:translate3d(10px,-26px,0) rotate(18deg)}}
+@keyframes grainShift{to{transform:translate(14px,-9px)}}
+
+/* theme sweep */
+#sweep{position:fixed;inset:0;z-index:90;pointer-events:none;opacity:0}
+#sweep.go{animation:sweep .85s ease-out}
+@keyframes sweep{
+  0%{opacity:1;clip-path:circle(0% at var(--sx,50%) var(--sy,50%));
+     background:radial-gradient(circle at var(--sx,50%) var(--sy,50%), rgb(var(--accent)/.55), rgb(var(--accent)/.06) 60%, transparent 70%)}
+  100%{opacity:0;clip-path:circle(120% at var(--sx,50%) var(--sy,50%))}
+}
+
+/* ============================================================
+   3. PANELS / TYPE / MICRO-INTERACTIONS
+   ============================================================ */
+.panel{
+  position:relative;border-radius:var(--r-lg);
+  background:rgb(var(--surface));
+  border:1px solid rgb(var(--line));
+  box-shadow:0 22px 44px -28px rgb(0 0 0/.65), inset 0 1px 0 rgb(255 255 255/.05);
+  transition:background-color .7s ease,border-color .7s ease,transform .5s cubic-bezier(.16,1,.3,1),box-shadow .5s ease;
+}
+.panel::before{ /* top hairline highlight */
+  content:'';position:absolute;inset:0 14px auto 14px;height:1px;
+  background:linear-gradient(90deg,transparent,rgb(var(--accent)/.55),transparent);
+  opacity:.7;border-radius:2px;
+}
+.panel:hover{transform:translateY(-3px);box-shadow:0 30px 60px -30px rgb(0 0 0/.75), 0 0 0 1px rgb(var(--accent)/.22)}
+.eyebrow{font-family:var(--font-display);font-size:10.5px;letter-spacing:.18em;text-transform:currentColor;
+  font-weight:700;color:rgb(var(--muted))}
+.sec-title{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em}
+.mono{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+
+.tactile{position:relative;overflow:hidden;transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .35s ease,border-color .35s ease,color .35s ease}
+.tactile:active{transform:scale(.94)}
+.ripple{position:absolute;border-radius:50%;background:rgb(var(--accent)/.26);transform:scale(.2);opacity:.9;
+  animation:ripple .62s ease-out forwards;pointer-events:none}
+@keyframes ripple{to{transform:scale(2.4);opacity:0}}
+
+[data-reveal]{opacity:0;transform:translateY(24px) scale(.985);
+  transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+[data-reveal].in{opacity:1;transform:none}
+
+/* ============================================================
+   4. ROLLING DIGIT COUNTER
+   ============================================================ */
+.roll{display:inline-flex;font-family:var(--font-num);font-weight:700;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.roll-digit{position:relative;display:inline-block;height:1em;overflow:hidden}
+.roll-strip{display:block;transition:transform .62s cubic-bezier(.16,1,.3,1)}
+.roll-strip>span{display:block;height:1em;min-width:.62em;text-align:center}
+
+/* ============================================================
+   5. DRINK CARDS + POUR ANIMATION
+   ============================================================ */
+.drink-card{
+  position:relative;display:grid;gap:10px;align-content:center;
+  padding:14px 12px 12px;border-radius:var(--r-md);
+  background:rgb(var(--surface-2));border:1px solid rgb(var(--line));
+  transform-style:preserve-3d;will-change:transform;
+  transition:transform .45s cubic-bezier(.34,1.56,.64,1),border-color .35s,background-color .35s,box-shadow .45s;
+  text-align:left;color:inherit;cursor:pointer;
+}
+.drink-card:hover{border-color:rgb(var(--accent)/.5);box-shadow:0 18px 34px -22px rgb(0 0 0/.7)}
+.drink-card[aria-pressed="true"]{
+  border-color:rgb(var(--accent));
+  background:linear-gradient(158deg, rgb(var(--accent)/.14), rgb(var(--surface-2)) 62%);
+  box-shadow:0 0 0 1px rgb(var(--accent)/.4), 0 20px 40px -24px rgb(var(--accent)/.5);
+}
+.dc-icon{position:relative;overflow:hidden;height:52px;width:52px;display:grid;place-items:center;
+  border-radius:15px;background:rgb(var(--bg-2));border:1px solid rgb(var(--line))}
+.dc-icon i{font-size:24px;position:relative;z-index:2;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.drink-card:hover .dc-icon i{transform:translateY(-3px) rotate(-6deg) scale(1.08)}
+.p-fill{position:absolute;inset:auto 0 0 0;height:100%;z-index:1;
+  background:linear-gradient(180deg, rgb(var(--accent)/.9), rgb(var(--accent)/.32));
+  transform:translateY(101%);transition:transform .55s cubic-bezier(.16,1,.3,1)}
+.pouring .p-fill{transform:translateY(0)}
+.p-stream{position:absolute;left:50%;top:0;width:3px;height:70%;z-index:3;opacity:0;border-radius:3px;
+  background:linear-gradient(rgb(var(--accent)/0),rgb(var(--accent)));transform:translateX(-50%)}
+.pouring .p-stream{animation:pour .75s cubic-bezier(.4,.1,.3,1)}
+@keyframes pour{
+  0%{opacity:0;transform:translate(-50%,-90%) scaleY(.3)}
+  25%{opacity:1}
+  70%{opacity:1;transform:translate(-50%,10%) scaleY(1)}
+  100%{opacity:0;transform:translate(-50%,60%) scaleY(.4)}
+}
+.drink-card .key-hint{position:absolute;right:8px;bottom:7px;font-size:9px;opacity:.45;font-family:var(--font-num)}
+.mg-chip{font-family:var(--font-num);font-weight:700;font-size:12.5px;
+  padding:3px 8px;border-radius:99px;background:rgb(var(--accent)/.14);color:rgb(var(--accent));
+  border:1px solid rgb(var(--accent)/.3)}
+
+/* ============================================================
+   6. RANGE SLIDERS
+   ============================================================ */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:99px;
+  background:linear-gradient(90deg, rgb(var(--accent)) 0 var(--p,50%), rgb(var(--line)) var(--p,50%) 100%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6.5px;border-radius:50%;
+  background:rgb(var(--accent));border:3px solid rgb(var(--surface));
+  box-shadow:0 0 0 4px rgb(var(--accent)/.2), 0 6px 14px rgb(0 0 0/.45);
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.32)}
+input[type=range]::-moz-range-track{height:7px;border-radius:99px;background:rgb(var(--line))}
+input[type=range]::-moz-range-progress{height:7px;border-radius:99px;background:rgb(var(--accent))}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:rgb(var(--accent));border:3px solid rgb(var(--surface))}
+
+/* ============================================================
+   7. TANK
+   ============================================================ */
+#cupSvg{width:100%;max-width:270px;display:block;margin-inline:auto;overflow:visible}
+#cupSvg .glass{fill:rgb(var(--bg-2));stroke:rgb(var(--line));stroke-width:2.5}
+#cupSvg .rim{fill:none;stroke:rgb(var(--accent)/.55);stroke-width:3;stroke-linecap:round}
+#cupSvg .handle{fill:none;stroke:rgb(var(--line));stroke-width:11;stroke-linecap:round}
+#cupSvg .tick{stroke:rgb(var(--muted)/.55);stroke-width:1.5}
+#cupSvg .tickTxt{font-family:var(--font-num);font-size:9px;fill:rgb(var(--muted))}
+#cupSvg .limitLine{stroke:rgb(var(--bad));stroke-width:2;stroke-dasharray:6 5;opacity:.85}
+#cupSvg .limitTxt{font-family:var(--font-num);font-size:9.5px;font-weight:700;fill:rgb(var(--bad))}
+#liqA{stop-color:var(--liquid-1)} #liqB{stop-color:var(--liquid-2)}
+#cupSvg.over #liqA{stop-color:#ff5f52} #cupSvg.over #liqB{stop-color:#8f130c}
+#cupSvg.over .glass{stroke:rgb(var(--bad)/.7)}
+#cupSvg.over .rim{stroke:rgb(var(--bad))}
+.boiling{animation:shake .3s cubic-bezier(.36,.07,.19,.97) infinite}
+@keyframes shake{
+  0%,100%{transform:translate3d(0,0,0) rotate(0)}
+  20%{transform:translate3d(-2px,1px,0) rotate(-.45deg)}
+  45%{transform:translate3d(2px,-1px,0) rotate(.45deg)}
+  70%{transform:translate3d(-1px,2px,0) rotate(-.2deg)}
+}
+.steam path{fill:none;stroke:rgb(var(--accent)/.45);stroke-width:2.5;stroke-linecap:round;
+  animation:steam 4.2s ease-in-out infinite}
+.steam path:nth-child(2){animation-delay:-1.4s} .steam path:nth-child(3){animation-delay:-2.7s}
+@keyframes steam{
+  0%{opacity:0;transform:translateY(6px) scaleX(.8)}
+  35%{opacity:.85}
+  100%{opacity:0;transform:translateY(-26px) scaleX(1.25)}
+}
+.spark{position:absolute;left:50%;top:52%;width:7px;height:7px;border-radius:50%;
+  background:rgb(var(--accent));box-shadow:0 0 12px rgb(var(--accent)/.9);animation:spark .78s ease-out forwards}
+@keyframes spark{
+  0%{transform:translate(-50%,-50%) scale(1);opacity:1}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.1);opacity:0}
+}
+
+/* ============================================================
+   8. SAFE BAR / CHIPS / TOAST / LOG
+   ============================================================ */
+.safebar{height:11px;border-radius:99px;background:rgb(var(--bg-2));border:1px solid rgb(var(--line));overflow:hidden}
+.safebar .fill{height:100%;border-radius:99px;transition:width .8s cubic-bezier(.16,1,.3,1),background-color .6s;
+  background:linear-gradient(90deg, rgb(var(--accent)), rgb(var(--accent-2)))}
+.safebar.over .fill{background:linear-gradient(90deg,#ff9a3c,#ff4d3d)}
+.chip{padding:6px 11px;border-radius:99px;border:1px solid rgb(var(--line));background:rgb(var(--surface-2));
+  font-size:11.5px;font-weight:600;transition:all .32s cubic-bezier(.34,1.56,.64,1);cursor:pointer}
+.chip:hover{transform:translateY(-2px);border-color:rgb(var(--accent)/.6)}
+.chip[aria-pressed="true"]{background:rgb(var(--accent)/.16);border-color:rgb(var(--accent));color:rgb(var(--accent))}
+.st-chip{padding:5px 12px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.04em;
+  font-family:var(--font-display);text-transform:currentColor;transition:all .5s ease}
+.st-good{background:rgb(var(--good)/.16);color:rgb(var(--good));border:1px solid rgb(var(--good)/.4)}
+.st-warn{background:rgb(var(--warn)/.16);color:rgb(var(--warn));border:1px solid rgb(var(--warn)/.4)}
+.st-bad{background:rgb(var(--bad)/.18);color:rgb(var(--bad));border:1px solid rgb(var(--bad)/.45);animation:pulseBad 1.1s ease-in-out infinite}
+@keyframes pulseBad{50%{box-shadow:0 0 0 6px rgb(var(--bad)/.12)}}
+
+#logList .entry{animation:slideIn .5s cubic-bezier(.16,1,.3,1) both}
+@keyframes slideIn{from{opacity:0;transform:translateX(-14px)}}
+.bar-fill{height:100%;border-radius:99px;transition:width .9s cubic-bezier(.16,1,.3,1)}
+
+.toast{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;
+  padding:11px 14px;border-radius:14px;background:rgb(var(--surface));border:1px solid rgb(var(--accent)/.45);
+  box-shadow:0 20px 40px -20px rgb(0 0 0/.8);animation:toastIn .42s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes toastIn{from{opacity:0;transform:translateY(-12px) scale(.92)}}
+.toast.out{animation:toastOut .35s ease forwards}
+@keyframes toastOut{to{opacity:0;transform:translateY(-10px) scale(.94)}}
+
+.theme-dot{width:34px;height:34px;border-radius:11px;border:2px solid rgb(var(--line));
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1),border-color .3s,box-shadow .3s;cursor:pointer}
+.theme-dot:hover{transform:translateY(-3px) scale(1.08)}
+.theme-dot[aria-pressed="true"]{border-color:rgb(var(--accent));box-shadow:0 0 0 3px rgb(var(--accent)/.22);transform:scale(1.06)}
+
+#tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .18s;
+  padding:6px 9px;border-radius:9px;background:rgb(var(--surface));border:1px solid rgb(var(--accent)/.5);
+  font-size:11px;font-family:var(--font-num);white-space:nowrap;box-shadow:0 10px 24px -14px rgb(0 0 0/.9);z-index:5}
+#tip.show{opacity:1}
+
+.hideScroll::-webkit-scrollbar{width:6px}
+.hideScroll::-webkit-scrollbar-thumb{background:rgb(var(--line));border-radius:99px}
+
+@media (prefers-reduced-motion: reduce){
+  *,body::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.15s!important}
+}
+</style>
+</head>
+<body class="font-body antialiased">
+
+<div class="ambient" aria-hidden="true">
+  <div class="halo a"></div><div class="halo b"></div><div class="halo c"></div>
+  <div class="bean b1"></div><div class="bean b2"></div><div class="bean b3"></div>
+</div>
+<div class="scanlines" aria-hidden="true"></div>
+<div id="sweep" aria-hidden="true"></div>
+
+<div class="relative z-10 mx-auto w-full max-w-[1420px] px-3 sm:px-5 lg:px-7 pt-4 pb-28 lg:pb-10">
+
+  <!-- ══════════ HEADER ══════════ -->
+  <header class="flex flex-wrap items-center justify-between gap-4 mb-5" data-reveal>
+    <div class="flex items-center gap-3">
+      <div class="relative h-12 w-12 grid place-items-center rounded-[15px]"
+           style="background:linear-gradient(145deg, rgb(var(--accent)/.3), rgb(var(--surface)))">
+        <svg viewBox="0 0 40 40" class="h-7 w-7">
+          <ellipse cx="20" cy="20" rx="13" ry="17" fill="none" stroke="rgb(var(--accent))" stroke-width="2.4"/>
+          <path d="M14 6c6 7 6 21 12 28" fill="none" stroke="rgb(var(--accent-2))" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <span class="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-accent animate-ping"></span>
+      </div>
+      <div>
+        <h1 class="font-display text-[22px] sm:text-[27px] font-extrabold leading-none tracking-[-.03em]">
+          Caffeine<span class="text-accent">·</span>Lab
+        </h1>
+        <p class="text-[11.5px] text-muted mt-1 tracking-wide">
+          Dose calculator &amp; 24-hour metabolism simulator
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="hidden sm:block text-right">
+        <div class="text-[10px] tracking-[.16em] font-bold text-muted uppercase">Theme</div>
+        <div id="themeName" class="font-display font-bold text-[13px]">Espresso</div>
+      </div>
+      <div id="themeBar" class="flex items-center gap-2"></div>
+    </div>
+  </header>
+
+  <!-- ══════════ GRID ══════════ -->
+  <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+
+    <!-- ─────── COLUMN 1 : SELECT + CONFIGURE ─────── -->
+    <div class="lg:col-span-4 order-2 lg:order-1 flex flex-col gap-4 lg:gap-5">
+
+      <section class="panel p-4 sm:p-5" data-reveal>
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <div class="eyebrow">Step 01</div>
+            <h2 class="sec-title text-[19px] mt-1">Pick your poison</h2>
+          </div>
+          <i class="bi bi-cursor text-accent text-lg"></i>
+        </div>
+        <div id="drinkGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5"></div>
+        <p class="mt-3 text-[11px] text-muted flex items-center gap-2">
+          <i class="bi bi-magic"></i> Keys <span class="mono">1–7</span> select · <span class="mono">Enter</span> pours · <span class="mono">⌫</span> undoes
+        </p>
+      </section>
+
+      <section class="panel p-4 sm:p-5" data-reveal>
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <div class="eyebrow">Step 02</div>
+            <h2 class="sec-title text-[19px] mt-1">Dose configurator</h2>
+          </div>
+          <div id="doseLive" class="text-right">
+            <div class="mono text-[22px] font-bold text-accent leading-none"><span id="doseMg">84</span><span class="text-[11px] text-muted ml-1">mg</span></div>
+            <div id="doseEq" class="text-[10px] text-muted mt-1">≈ 1.3 espresso shots</div>
+          </div>
+        </div>
+
+        <div id="volBlock">
+          <div class="flex items-end justify-between mb-1">
+            <label class="text-[12px] font-semibold flex items-center gap-2"><i class="bi bi-droplet text-accent"></i> Cup volume</label>
+            <div class="mono text-[13px] font-bold"><span id="volMl">40</span> ml
+              <span class="text-muted font-normal ml-1" id="volOz">1.4 oz</span></div>
+          </div>
+          <input id="volRange" type="range" min="20" max="120" step="5" value="40" aria-label="Cup volume in millilitres">
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button class="chip" data-preset="30">Sip 30</button>
+            <button class="chip" data-preset="120">Doppio 120</button>
+            <button class="chip" data-preset="240">Mug 240</button>
+            <button class="chip" data-preset="400">Venti 400</button>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex items-end justify-between mb-1">
+            <label class="text-[12px] font-semibold flex items-center gap-2"><i class="bi bi-layers text-accent"></i> <span id="servLabel">Servings</span></label>
+            <div class="mono text-[13px] font-bold" id="servTotal">1×</div>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="decBtn" class="tactile h-11 w-11 rounded-[14px] grid place-items-center border border-line bg-surface2 text-lg" aria-label="Decrease servings"><i class="bi bi-dash-lg"></i></button>
+            <div class="flex-1 grid place-items-center">
+              <div id="servRoll" class="roll text-[30px]"></div>
+            </div>
+            <button id="incBtn" class="tactile h-11 w-11 rounded-[14px] grid place-items-center border border-line bg-surface2 text-lg" aria-label="Increase servings"><i class="bi bi-plus-lg"></i></button>
+          </div>
+        </div>
+
+        <button id="pourBtn" class="tactile mt-5 w-full rounded-[16px] py-4 font-display font-extrabold text-[15px] tracking-[.02em] flex items-center justify-center gap-2.5
+          text-bg border border-accent2" style="background:linear-gradient(120deg, rgb(var(--accent)), rgb(var(--accent-2)))">
+          <i class="bi bi-cup-straw text-[18px]"></i> <span id="pourLabel">Pour into tank</span>
+        </button>
+        <div class="flex gap-2 mt-2.5">
+          <button id="undoBtn" class="tactile flex-1 rounded-[13px] py-2.5 text-[12px] font-semibold border border-line bg-surface2 flex items-center justify-center gap-2">
+            <i class="bi bi-arrow-counterclockwise"></i> Undo
+          </button>
+          <button id="clearBtn" class="tactile flex-1 rounded-[13px] py-2.5 text-[12px] font-semibold border border-line bg-surface2 flex items-center justify-center gap-2">
+            <i class="bi bi-trash3"></i> Flush
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ─────── COLUMN 2 : THE TANK ─────── -->
+    <div class="lg:col-span-4 order-1 lg:order-2 flex flex-col gap-4 lg:gap-5">
+      <section class="panel p-4 sm:p-5 relative overflow-hidden" data-reveal>
+        <div class="flex items-center justify-between mb-1">
+          <div>
+            <div class="eyebrow">Live intake</div>
+            <h2 class="sec-title text-[19px] mt-1">The caffeine tank</h2>
+          </div>
+          <span id="statusChip" class="st-chip st-good">Safe zone</span>
+        </div>
+
+        <div id="tiltWrap" class="relative">
+          <div id="fxLayer" class="absolute inset-0 pointer-events-none z-20"></div>
+          <svg id="cupSvg" viewBox="0 0 260 320" role="img" aria-label="Caffeine tank level">
+            <defs>
+              <linearGradient id="liqGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop id="liqA" offset="0%"/><stop id="liqB" offset="100%"/>
+              </linearGradient>
+              <clipPath id="cupClip"><path d="M34,50 L58,282 Q60,292 72,292 L168,292 Q180,292 182,282 L206,50 Z"/></clipPath>
+              <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="6" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+
+            <path class="handle" d="M206,96 C248,104 250,168 202,176"/>
+            <path class="glass" d="M34,50 L58,282 Q60,292 72,292 L168,292 Q180,292 182,282 L206,50 Z"/>
+
+            <g clip-path="url(#cupClip)">
+              <g id="liquid" fill="url(#liqGrad)">
+                <path id="waveBack" opacity=".55"/>
+                <path id="waveFront"/>
+                <rect id="cap" x="0" y="292" width="260" height="40"/>
+              </g>
+              <g id="bubbles"></g>
+              <g id="foam" opacity="0"></g>
+            </g>
+
+            <path class="glass" fill="none" d="M34,50 L58,282 Q60,292 72,292 L168,292 Q180,292 182,282 L206,50 Z"/>
+            <path class="rim" d="M34,50 L206,50"/>
+
+            <g id="ticks"></g>
+            <g id="limitMark" opacity="0">
+              <line class="limitLine" x1="30" y1="103" x2="212" y2="103"/>
+              <text class="limitTxt" x="216" y="106">400</text>
+            </g>
+
+            <g class="steam" id="steam" opacity="0">
+              <path d="M96,40 C90,30 104,24 98,14"/>
+              <path d="M120,38 C114,28 128,22 122,10"/>
+              <path d="M144,40 C138,30 152,24 146,12"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="flex items-end justify-center gap-2 mt-1" aria-live="polite">
+          <div id="totalRoll" class="roll text-[56px] sm:text-[68px] leading-none"></div>
+          <span class="mono text-[15px] text-muted pb-2">mg</span>
+        </div>
+        <div class="text-center mt-1">
+          <div id="zoneLabel" class="font-display font-extrabold text-[15px]">Flow state</div>
+          <div id="zoneHint" class="text-[11.5px] text-muted mt-1 max-w-[36ch] mx-auto">Productive sweet spot for most adults.</div>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-2 text-[11px]">
+            <span class="font-semibold tracking-wide">Safe zone · 400 mg/day</span>
+            <span class="mono font-bold"><span id="safePct">0</span>%</span>
+          </div>
+          <div id="safeBar" class="safebar"><div class="fill" id="safeFill" style="width:0%"></div></div>
+          <div class="flex justify-between mono text-[9.5px] text-muted mt-1.5">
+            <span>0</span><span>100</span><span>200</span><span>300</span><span class="text-bad font-bold">400+</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ─────── COLUMN 3 : ANALYTICS ─────── -->
+    <div class="lg:col-span-4 order-3 flex flex-col gap-4 lg:gap-5">
+
+      <section class="panel p-4 sm:p-5" data-reveal>
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <div class="eyebrow">Metabolism</div>
+            <h2 class="sec-title text-[19px] mt-1">Half-life simulator</h2>
+          </div>
+          <span class="mono text-[11px] px-2 py-1 rounded-full border border-line text-muted">24 h curve</span>
+        </div>
+
+        <div class="relative" id="chartWrap">
+          <svg id="chart" viewBox="0 0 340 152" class="w-full h-[152px] touch-none select-none">
+            <defs>
+              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style="stop-color:var(--accent);stop-opacity:.42"/>
+                <stop offset="100%" style="stop-color:var(--accent);stop-opacity:0"/>
+              </linearGradient>
+            </defs>
+            <g id="cGrid"></g>
+            <path id="cArea" fill="url(#areaGrad)" opacity="0"/>
+            <line id="cThresh" x1="30" x2="332" style="stroke:rgb(var(--good)/.85)" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <path id="cLine" fill="none" style="stroke:var(--accent);stroke-width:2.6;filter:drop-shadow(0 0 6px rgb(var(--accent)/.5))" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle id="cPeak" r="4" style="fill:rgb(var(--accent));stroke:rgb(var(--surface));stroke-width:2" opacity="0"/>
+            <g id="cCross" opacity="0">
+              <line id="cCrossL" y1="6" y2="130" style="stroke:rgb(var(--ink)/.35)" stroke-width="1"/>
+              <circle id="cDot" r="4.5" style="fill:rgb(var(--surface));stroke:rgb(var(--accent));stroke-width:2.5"/>
+            </g>
+            <g id="cLabels"></g>
+            <rect id="cHit" x="0" y="0" width="340" height="152" fill="transparent" style="cursor:crosshair"/>
+          </svg>
+          <div id="tip"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <div class="rounded-[13px] border border-line bg-surface2 p-2.5">
+            <div class="text-[10px] text-muted flex items-center gap-1.5"><i class="bi bi-lightning-charge text-accent"></i>Peak blood level</div>
+            <div class="mono font-bold text-[17px] mt-0.5"><span id="mPeak">0</span> mg</div>
+          </div>
+          <div class="rounded-[13px] border border-line bg-surface2 p-2.5">
+            <div class="text-[10px] text-muted flex items-center gap-1.5"><i class="bi bi-stopwatch text-accent"></i>Clears to 50 mg</div>
+            <div class="mono font-bold text-[17px] mt-0.5" id="mClear">—</div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-[12px] font-semibold flex items-center gap-2"><i class="bi bi-activity text-accent"></i> Your half-life</label>
+            <span class="mono text-[12px] font-bold"><span id="hlVal">5.7</span> h</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mb-2">
+            <button class="chip" data-hl="4">Fast · 4h</button>
+            <button class="chip" data-hl="5.7">Average · 5.7h</button>
+            <button class="chip" data-hl="8">Slow · 8h</button>
+          </div>
+          <input id="hlRange" type="range" min="3" max="9" step="0.1" value="5.7" aria-label="Caffeine half-life in hours">
+        </div>
+
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-[12px] font-semibold flex items-center gap-2"><i class="bi bi-person-stand" style="color:rgb(var(--accent))"></i> Body weight</label>
+            <span class="mono text-[12px] font-bold"><span id="wtVal">70</span> kg</span>
+          </div>
+          <input id="wtRange" type="range" min="40" max="140" step="1" value="70" aria-label="Body weight in kilograms">
+        </div>
+      </section>
+
+      <section class="panel p-4 sm:p-5" data-reveal>
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <div class="eyebrow">Sleep readiness</div>
+            <h2 class="sec-title text-[19px] mt-1">Countdown to bed</h2>
+          </div>
+          <i class="bi bi-moon-stars text-accent text-lg"></i>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="relative h-[112px] w-[112px] shrink-0">
+            <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+              <circle cx="60" cy="60" r="52" fill="none" style="stroke:rgb(var(--line))" stroke-width="9"/>
+              <circle id="ring" cx="60" cy="60" r="52" fill="none" style="stroke:var(--accent)" stroke-width="9"
+                      stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0"
+                      transform="rotate(0 60 60)"/>
+            </svg>
+            <div class="absolute inset-0 grid place-items-center text-center">
+              <div>
+                <div id="sleepCount" class="mono font-bold text-[17px] leading-none">—</div>
+                <div class="text-[9px] text-muted mt-1 tracking-widest uppercase">remaining</div>
+              </div>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-muted">Blood caffeine drops under <span class="mono font-bold text-ink">50 mg</span> at</div>
+            <div id="sleepAt" class="font-display font-extrabold text-[24px] leading-tight mt-1">—</div>
+            <div id="sleepMsg" class="text-[11.5px] text-muted mt-1.5">Add caffeine to start the clock.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel p-4 sm:p-5" data-reveal>
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <div class="eyebrow">Intake breakdown</div>
+            <h2 class="sec-title text-[19px] mt-1">Today's log</h2>
+          </div>
+          <span class="mono text-[11px] px-2 py-1 rounded-full border border-line text-muted"><span id="logCount">0</span> entries</span>
+        </div>
+        <div id="breakdown" class="flex flex-col gap-2 mb-4"></div>
+        <div class="h-px bg-line mb-3"></div>
+        <div id="logList" class="flex flex-col gap-2 max-h-[228px] overflow-y-auto hideScroll pr-1"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mt-6 text-[10.5px] text-muted leading-relaxed max-w-[70ch]" data-reveal>
+    <i class="bi bi-info-circle mr-1"></i>
+    Estimates use a first-order decay model (peak absorption ≈ 45 min, adjustable half-life, weight-scaled clearance).
+    Healthy adult guideline: ≤ 400 mg/day. Pregnancy, medications and CYP1A2 genetics change this a lot — this is a lab toy, not medical advice.
+  </footer>
+</div>
+
+<!-- mobile action bar -->
+<div class="lg:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(12px,env(safe-area-inset-bottom))]"
+     style="background:linear-gradient(0deg, rgb(var(--bg)/.98), rgb(var(--bg)/0))">
+  <div class="panel p-2.5 flex items-center gap-3">
+    <div class="flex items-baseline gap-1 pl-1">
+      <span id="mobTotal" class="mono font-bold text-[22px] leading-none">0</span><span class="text-[10px] text-muted">mg</span>
+    </div>
+    <span id="mobChip" class="st-chip st-good text-[10px]">Safe</span>
+    <button id="mobPour" class="tactile ml-auto flex-1 rounded-[14px] py-3 font-display font-extrabold text-[13px] flex items-center justify-center gap-2 text-bg border border-accent2"
+            style="background:linear-gradient(120deg, rgb(var(--accent)), rgb(var(--accent-2)))">
+      <i class="bi bi-cup-straw"></i> Pour
+    </button>
+  </div>
+</div>
+
+<div id="toastWrap" class="fixed z-[60] top-3 left-3 right-3 sm:left-auto sm:right-4 sm:w-[290px] flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+/* ============================================================================
+   CAFFEINE LAB — modular vanilla JS
+   Modules: Store · PK · ThemeEngine · Roll · Drinks · Config · Tank ·
+            Chart · Sleep · Analytics · Log · Toast · Tilt · Reveal · App
+   ============================================================================ */
+
+/* ────────────────────────── 1. DATA ────────────────────────── */
+const DRINKS = [
+  { id:'espresso', name:'Espresso',     icon:'bi-cup-hot',              per100:210, size:40,  min:20,  max:120, step:5,  tag:'Single shot',  note:'30–40 ml, tight pull' },
+  { id:'drip',     name:'Drip Coffee',  icon:'bi-mug-hot',              per100:40,  size:240, min:60,  max:600, step:10, tag:'Filter',       note:'Medium roast, 1:16 brew' },
+  { id:'brew',     name:'Cold Brew',    icon:'bi-glass2',               per100:45,  size:330, min:100, max:700, step:10, tag:'Slow steep',   note:'18 h steep, 1:8 ratio' },
+  { id:'energy',   name:'Energy Drink', icon:'bi-lightning-charge-fill',per100:32,  size:250, min:100, max:1000,step:25, tag:'Taurine blend',note:'250 ml can, synthetic' },
+  { id:'black',    name:'Black Tea',    icon:'bi-tea-filled',           per100:20,  size:240, min:80,  max:600, step:10, tag:'Full leaf',    note:'4 min steep, boiled' },
+  { id:'matcha',   name:'Matcha',       icon:'bi-flower1',              per100:26,  size:200, min:60,  max:500, step:10, tag:'Whisked',      note:'2 g stone-ground leaf' },
+  { id:'pill',     name:'Caffeine Pill',icon:'bi-capsule',              unit:'pill',mgUnit:100,tag:'Anhydrous', note:'100 mg tablet' }
+];
+const drinkOf = id => DRINKS.find(d => d.id === id) || DRINKS[0];
+const PRESETS = [30,120,240,400];
+const ZONES = [
+  { max:100,  label:'Micro-dose',  hint:'Gentle lift. Barely registers.',        tone:'good' },
+  { max:200,  label:'Flow state',  hint:'Productive sweet spot for most adults.',tone:'good' },
+  { max:300,  label:'The edge',    hint:'Alert, talkative. Watch the clock.',    tone:'warn' },
+  { max:400,  label:'At ceiling',  hint:'Safe limit reached — nothing more.',    tone:'warn' },
+  { max:Infinity, label:'Over limit', hint:'Above 400 mg. Expect jitter, racing heart, nausea.', tone:'bad' }
+];
+const THEMES = [
+  { id:'espresso', name:'Espresso',  sw:'linear-gradient(135deg,#2b1a10,#d99b54)' },
+  { id:'latte',    name:'Latte',     sw:'linear-gradient(135deg,#f6ecdf,#92562f)' },
+  { id:'cyber',    name:'Cyberpunk', sw:'linear-gradient(135deg,#05070a,#39ff88)' },
+  { id:'matcha',   name:'Matcha',    sw:'linear-gradient(135deg,#edf1e4,#4a7c3f)' }
+];
+const CAP = 500, SAFE = 400, SLEEP_MG = 50;
+
+/* ────────────────────────── 2. STORE ────────────────────────── */
+const Store = (() => {
+  const KEY = 'caffeine-lab-v1', TKEY = 'cl-theme', SEED = 'cl-seeded';
+  const state = { theme:'espresso', drinkId:'espresso', size:40, servings:1,
+                  halfLife:5.7, weight:70, log:[] };
+  const subs = new Set();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) Object.assign(state, JSON.parse(raw));
+    const t = localStorage.getItem(TKEY); if (t) state.theme = t;
+    if (!localStorage.getItem(SEED) && !state.log.length) {
+      localStorage.setItem(SEED,'1');
+      state.log.push({ id:uid(), drinkId:'espresso', mg:84, size:40, servings:1, ts:Date.now()-18*60000 });
+    }
+  } catch(e){}
+  function uid(){ return Math.random().toString(36).slice(2,9); }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify({ theme:state.theme, drinkId:state.drinkId,
+      size:state.size, servings:state.servings, halfLife:state.halfLife, weight:state.weight,
+      log:state.log.slice(-40) })); localStorage.setItem(TKEY, state.theme); }catch(e){}
+  }
+  return {
+    state, uid,
+    sub:fn => subs.add(fn),
+    emit(reason='set'){ save(); subs.forEach(f=>f(reason)); },
+    patch(p, reason='set'){ Object.assign(state,p); this.emit(reason); },
+    total(){ return state.log.reduce((s,e)=>s+e.mg,0); }
+  };
+})();
+
+/* ────────────────────────── 3. PHARMACOKINETICS ────────────────────────── */
+const PK = {
+  peakDelay:0.75,                                   // hours to peak blood level
+  effHalfLife(s){ return s.halfLife * Math.pow(70/s.weight, 0.35); },
+  curve(dose, ageH, t, hl){
+    const x = ageH + t;
+    if (x < this.peakDelay) return dose * Math.pow(x/this.peakDelay, 0.85);
+    return dose * Math.pow(2, -(x - this.peakDelay)/hl);
+  },
+  series(log, hl, hours=24, step=0.2){
+    const out=[]; let peak=0, peakT=0;
+    const ages = log.map(e => Math.max(0,(Date.now()-e.ts)/3.6e6));
+    for (let t=0; t<=hours; t+=step){
+      let v=0; log.forEach((e,i)=> v += this.curve(e.mg, ages[i], t, hl));
+      out.push([t,v]); if (v>peak){ peak=v; peakT=t; }
+    }
+    return { pts:out, peak, peakT };
+  },
+  clearance(log, hl, target=SLEEP_MG){
+    if (!log.length) return 0;
+    const ages = log.map(e => Math.max(0,(Date.now()-e.ts)/3.6e6));
+    for (let t=0; t<=40; t+=0.1){
+      let v=0; log.forEach((e,i)=> v += this.curve(e.mg, ages[i], t, hl));
+      if (v < target) return t;
+    }
+    return 40;
+  }
+};
+
+/* ────────────────────────── 4. UTILS ────────────────────────── */
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const fmtClock = ts => new Date(ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+const fmtDur = h => { const H=Math.floor(h), M=Math.round((h-H)*60); return H ? `${H}h ${String(M).padStart(2,'0')}m` : `${M}m`; };
+const fmtCountdown = ms => { const s=Math.max(0,Math.floor(ms/1000));
+  return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
+const mgOf = (id,size,serv) => { const d=drinkOf(id); return d.unit==='pill' ? d.mgUnit*serv : Math.round(d.per100*size*serv/100); };
+const zoneOf = mg => ZONES.find(z=>mg<=z.max);
+
+/* ────────────────────────── 5. TOAST ────────────────────────── */
+const Toast = (() => {
+  const wrap = $('#toastWrap');
+  return { show(icon, title, body){
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = `<i class="bi ${icon} text-accent text-lg"></i>
+      <div><div class="font-display font-bold text-[13px]">${title}</div>
+      <div class="text-[11px] text-muted mt-0.5">${body}</div></div>`;
+    wrap.appendChild(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 380); }, 2400);
+  }};
+})();
+
+/* ────────────────────────── 6. ROLLING COUNTER ────────────────────────── */
+const Roll = (() => {
+  function make(el, digits){
+    el.classList.add('roll');
+    el.innerHTML = Array.from({length:digits}, () =>
+      `<span class="roll-digit"><span class="roll-strip">${
+        Array.from({length:10},(_,i)=>`<span>${i}</span>`).join('')}</span></span>`).join('');
+    el._strips = $$('.roll-strip', el);
+    return set(el, 0);
+  }
+  function set(el, v){
+    const n = el._strips.length;
+    const s = String(clamp(Math.round(v), 0, Math.pow(10,n)-1)).padStart(n,'0');
+    el._strips.forEach((strip,i) => strip.style.transform = `translateY(-${+s[i]}em)`);
+  }
+  function update(el, v){ set(el, v); }
+  return { make, update };
+})();
+
+/* ────────────────────────── 7. THEME ENGINE ────────────────────────── */
+const Theme = (() => {
+  const bar = $('#themeBar');
+  function render(){
+    bar.innerHTML = THEMES.map(t =>
+      `<button class="theme-dot tactile" data-theme-id="${t.id}" title="${t.name} theme"
+        aria-pressed="${Store.state.theme===t.id}" style="background:${t.sw}"></button>`).join('');
+  }
+  function apply(id, ev){
+    Store.state.theme = id;
+    document.documentElement.dataset.theme = id;
+    $('#themeName').textContent = THEMES.find(t=>t.id===id).name;
+    const sweep = $('#sweep');
+    if (ev){
+      const r = { x:ev.clientX, y:ev.clientY };
+      sweep.style.setProperty('--sx', r.x+'px'); sweep.style.setProperty('--sy', r.y+'px');
+      sweep.classList.remove('go'); void sweep.offsetWidth; sweep.classList.add('go');
+    }
+    $$('[data-theme-id]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeId===id));
+    Store.emit('theme');
+  }
+  function init(){
+    render();
+    bar.addEventListener('click', e => { const b=e.target.closest('[data-theme-id]'); if(b) apply(b.dataset.themeId, e); });
+    const t = THEMES.find(t=>t.id===Store.state.theme) || THEMES[0];
+    $('#themeName').textContent = t.name;
+    document.documentElement.dataset.theme = t.id;
+  }
+  return { init, apply, render };
+})();
+
+/* ────────────────────────── 8. DRINK SELECTOR ────────────────────────── */
+const Drinks = (() => {
+  const grid = $('#drinkGrid');
+  function render(){
+    grid.innerHTML = DRINKS.map((d,i) => `
+      <button class="drink-card tactile" data-id="${d.id}" aria-pressed="${Store.state.drinkId===d.id}">
+        <div class="flex items-center gap-3">
+          <span class="dc-icon"><i class="bi ${d.icon}"></i><span class="p-fill"></span><span class="p-stream"></span></span>
+          <span class="min-w-0">
+            <span class="block font-display font-bold text-[13.5px] leading-tight truncate">${d.name}</span>
+            <span class="block text-[10.5px] text-muted truncate">${d.unit==='pill' ? '100 mg / tablet' : d.per100+' mg / 100 ml'}</span>
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="mg-chip" data-mg="${d.id}">—</span>
+          <span class="text-[9.5px] text-muted truncate">${d.tag}</span>
+        </div>
+        <span class="key-hint mono">${i+1}</span>
+      </button>`).join('');
+    grid.style.setProperty('--i',0);
+    grid.querySelectorAll('.drink-card').forEach((c,i)=>{ c.setAttribute('data-reveal',''); c.style.transitionDelay = (90+i*55)+'ms'; });
+    updateChips();
+  }
+  function updateChips(){
+    DRINKS.forEach(d => {
+      const chip = grid.querySelector(`[data-mg="${d.id}"]`); if(!chip) return;
+      const mg = d.unit==='pill'
+        ? (d.id===Store.state.drinkId ? d.mgUnit*Store.state.servings : d.mgUnit)
+        : mgOf(d.id, d.id===Store.state.drinkId ? Store.state.size : d.size,
+               d.id===Store.state.drinkId ? Store.state.servings : 1);
+      chip.textContent = mg + ' mg';
+    });
+    $$('.drink-card', grid).forEach(c => c.setAttribute('aria-pressed', c.dataset.id===Store.state.drinkId));
+  }
+  function select(id, ev){
+    const d = drinkOf(id);
+    const size = d.unit==='pill' ? 1 : clamp(Store.state.size, d.min, d.max);
+    Store.patch({ drinkId:id, size: d.unit==='pill' ? Store.state.size : (isNaN(size)?d.size:size) });
+    const card = grid.querySelector(`[data-id="${id}"]`);
+    if (card){
+      card.classList.remove('pouring'); void card.offsetWidth; card.classList.add('pouring');
+      setTimeout(() => card.classList.remove('pouring'), 950);
+    }
+    Toast.show(d.icon, d.name, `${d.note} · ${mgOf(id, Store.state.size, Store.state.servings)} mg ready to pour`);
+  }
+  function init(){
+    render();
+    grid.addEventListener('click', e => { const c = e.target.closest('[data-id]'); if(c) select(c.dataset.id, e); });
+  }
+  return { init, render, updateChips, select };
+})();
+
+/* ────────────────────────── 9. DOSE CONFIGURATOR ────────────────────────── */
+const Config = (() => {
+  const vol = $('#volRange'), volBlock = $('#volBlock');
+  function sync(){
+    const d = drinkOf(Store.state.drinkId), pill = d.unit==='pill';
+    volBlock.style.display = pill ? 'none' : 'block';
+    if (!pill){
+      vol.min=d.min; vol.max=d.max; vol.step=d.step;
+      vol.value = clamp(Store.state.size, d.min, d.max);
+      Store.state.size = +vol.value;
+      $('#volMl').textContent = Math.round(vol.value);
+      $('#volOz').textContent = (vol.value/29.574).toFixed(1)+' oz';
+      vol.style.setProperty('--p', ((vol.value-vol.min)/(vol.max-vol.min)*100)+'%');
+    }
+    $('#servLabel').textContent = pill ? 'Tablets' : 'Servings';
+    $('#servTotal').textContent = Store.state.servings+'×';
+    Roll.update($('#servRoll'), Store.state.servings);
+    const mg = mgOf(Store.state.drinkId, Store.state.size, Store.state.servings);
+    $('#doseMg').textContent = mg;
+    $('#doseEq').textContent = '≈ ' + (mg/63).toFixed(1) + ' espresso shots';
+    $('#pourLabel').textContent = 'Pour ' + mg + ' mg';
+    Drinks.updateChips();
+  }
+  function init(){
+    Roll.make($('#servRoll'), 2);
+    vol.addEventListener('input', () => { Store.state.size=+vol.value; sync(); });
+    $('#volRange').addEventListener('change', () => Store.emit('config'));
+    $('#decBtn').addEventListener('click', e => { ripple(e.currentTarget,e);
+      Store.patch({ servings: clamp(Store.state.servings-1, 1, 12) }, 'serv'); });
+    $('#incBtn').addEventListener('click', e => { ripple(e.currentTarget,e);
+      Store.patch({ servings: clamp(Store.state.servings+1, 1, 12) }, 'serv'); });
+    $$('[data-preset]').forEach(b => b.addEventListener('click', e => {
+      ripple(e.currentTarget,e);
+      const d=drinkOf(Store.state.drinkId);
+      if (d.unit==='pill'){ Toast.show('bi-capsule','Not for pills','Volume only applies to liquid sources.'); return; }
+      Store.patch({ size: clamp(+b.dataset.preset, d.min, d.max) }, 'preset');
+    }));
+    $('#pourBtn').addEventListener('click', e => { ripple(e.currentTarget,e); App.pour(); });
+    $('#mobPour').addEventListener('click', e => { ripple(e.currentTarget,e); App.pour(); });
+    $('#undoBtn').addEventListener('click', e => { ripple(e.currentTarget,e); App.pour('undo'); });
+    $('#clearBtn').addEventListener('click', e => { ripple(e.currentTarget,e); App.pour('flush'); });
+    sync();
+  }
+  return { init, sync };
+})();
+
+/* ────────────────────────── 10. THE CAFFEINE TANK ────────────────────────── */
+const Tank = (() => {
+  const svg=$('#cupSvg'), wF=$('#waveFront'), wB=$('#waveBack'), cap=$('#cap'),
+        bubbles=$('#bubbles'), steam=$('#steam'), limitMark=$('#limitMark'), ticks=$('#ticks');
+  const TOP=58, BOT=292, X0=-40, X1=300, STEPS=26;
+  let cur=0, target=0, splash=0, phase=0, pool=[];
+  const levelY = frac => BOT - clamp(frac,0,1.02)*(BOT-TOP);
+
+  function wavePath(y, amp, freq, ph){
+    let d = `M ${X0} ${y.toFixed(1)}`;
+    for (let i=1;i<=STEPS;i++){
+      const x = X0 + (X1-X0)*i/STEPS;
+      d += ` L ${x.toFixed(1)} ${(y + Math.sin(x*freq + ph)*amp + Math.sin(x*freq*2.3 - ph*1.6)*amp*0.35).toFixed(1)}`;
+    }
+    return d + ` L ${X1} 320 L ${X0} 320 Z`;
+  }
+  function buildTicks(){
+    [100,200,300,400].forEach(mg => {
+      const y = levelY(mg/CAP);
+      ticks.insertAdjacentHTML('beforeend',
+        `<line class="tick" x1="${34+ (y-50)*(-24/232) + 6}" y1="${y}" x2="98" y2="${y}"/>
+         <text class="tickTxt" x="8" y="${y+3.5}">${mg}</text>`);
+    });
+    // bubble pool
+    for (let i=0;i<16;i++){
+      const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('r', 1.6 + Math.random()*3.4); c.setAttribute('opacity','0');
+      c.style.fill='rgb(var(--bad)/.85)'; bubbles.appendChild(c);
+      pool.push({ el:c, x:70+Math.random()*120, p:Math.random(), sp:0.004+Math.random()*0.008 });
+    }
+  }
+  function setLevel(mg){ target = clamp(mg/CAP, 0, 1); }
+  function pour(){ splash = 1; }
+  function frame(){
+    const over = Store.total() > SAFE;
+    cur += (target - cur) * 0.085;
+    splash *= 0.94;
+    phase += over ? 0.13 : 0.052;
+    const ampBase = over ? 3.1 : 1.7;
+    const amp  = ampBase + splash*7;
+    const y = levelY(cur);
+    wF.setAttribute('d', wavePath(y, amp, 0.055, phase));
+    wB.setAttribute('d', wavePath(y+2.5, amp*0.7, 0.038, -phase*1.35));
+    cap.setAttribute('y', y);
+    svg.classList.toggle('over', over);
+    $('#tiltWrap').classList.toggle('boiling', over && cur>0);
+    steam.setAttribute('opacity', cur>0.12 && !over ? 0.85 : 0);
+    limitMark.setAttribute('opacity', cur>0 ? 1 : 0);
+    // boiling bubbles
+    pool.forEach(b => {
+      if (!over || cur<=0){ b.el.setAttribute('opacity','0'); return; }
+      b.p += b.sp*2.4; if (b.p>1) { b.p=0; b.x=70+Math.random()*120; }
+      b.el.setAttribute('cx', b.x + Math.sin(b.p*9)*7);
+      b.el.setAttribute('cy', (BOT-4) - b.p*((BOT-4)-(y+5)));
+      b.el.setAttribute('opacity', (Math.sin(b.p*Math.PI)*0.85).toFixed(2));
+    });
+    requestAnimationFrame(frame);
+  }
+  function burst(){
+    const host = $('#fxLayer');
+    for (let i=0;i<12;i++){
+      const s=document.createElement('span'); s.className='spark';
+      const a=(360/12)*i + Math.random()*22, d=44+Math.random()*46;
+      s.style.setProperty('--dx', (Math.cos(a*Math.PI/180)*d).toFixed(0)+'px');
+      s.style.setProperty('--dy', (Math.sin(a*Math.PI/180)*d-24).toFixed(0)+'px');
+      s.style.animationDelay = (Math.random()*110)+'ms';
+      host.appendChild(s); setTimeout(() => s.remove(), 900);
+    }
+  }
+  return { init(){ buildTicks(); requestAnimationFrame(frame); }, setLevel, pour, burst, frame };
+})();
+
+/* ────────────────────────── 11. HALF-LIFE CHART ────────────────────────── */
+const Chart = (() => {
+  const PAD={l:30,r:8,t:10,b:22}, W=340, H=152, SPAN=24;
+  const el=$('#chart'), area=$('#cArea'), line=$('#cLine'), grid=$('#cGrid'),
+        labels=$('#cLabels'), cross=$('#cCross'), crossL=$('#cCrossL'), dot=$('#cDot'),
+        peak=$('#cPeak'), thresh=$('#cThresh'), tip=$('#tip'), hit=$('#cHit');
+  let last={pts:[],peak:0,peakT:0}, vmax=120;
+  const px = t => PAD.l + t/SPAN*(W-PAD.l-PAD.r);
+  const py = v => PAD.t + (1 - clamp(v/vmax,0,1))*(H-PAD.t-PAD.b);
+  const invX = x => clamp((x-PAD.l)/(W-PAD.l-PAD.r),0,1)*SPAN;
+
+  function render(animate=true){
+    const s = PK.series(Store.state.log, PK.effHalfLife(Store.state), SPAN);
+    last = s;
+    vmax = Math.max(s.peak*1.18, 110, 40);
+    const d = s.pts.map(([t,v],i) => `${i?'L':'M'} ${px(t).toFixed(1)} ${py(v).toFixed(1)}`).join(' ');
+    line.setAttribute('d', d);
+    area.setAttribute('d', d + ` L ${px(SPAN)} ${py(0)} L ${px(0)} ${py(0)} Z`);
+    area.setAttribute('opacity', s.pts.length ? '1' : '0');
+    thresh.setAttribute('y1', py(SLEEP_MG)); thresh.setAttribute('y2', py(SLEEP_MG));
+    // grid + labels
+    grid.innerHTML = [0.25,0.5,0.75].map(f =>
+      `<line x1="${PAD.l}" x2="${W-PAD.r}" y1="${PAD.t+f*(H-PAD.t-PAD.b)}" y2="${PAD.t+f*(H-PAD.t-PAD.b)}" style="stroke:rgb(var(--line)/.85)" stroke-width="1"/>`).join('');
+    labels.innerHTML = [0,6,12,18,24].map(t =>
+      `<text x="${px(t)}" y="${H-6}" text-anchor="${t===0?'start':t===24?'end':'middle'}"
+        style="font-family:var(--font-num);font-size:8.5px;fill:rgb(var(--muted))">${t===0?'now':'+'+t+'h'}</text>`).join('')
+      + `<text x="${PAD.l-4}" y="${py(SLEEP_MG)-4}" text-anchor="end"
+        style="font-family:var(--font-num);font-size:8px;fill:rgb(var(--good))">50</text>`;
+    if (s.peak > 1){
+      peak.setAttribute('opacity','1');
+      peak.setAttribute('cx', px(s.peakT)); peak.setAttribute('cy', py(s.peak));
+    } else peak.setAttribute('opacity','0');
+    $('#mPeak').textContent = Math.round(s.peak);
+    if (animate){
+      const len = line.getTotalLength() || 1;
+      line.style.transition='none'; line.style.strokeDasharray=len; line.style.strokeDashoffset=len;
+      requestAnimationFrame(() => { line.style.transition='stroke-dashoffset 1.15s cubic-bezier(.16,1,.3,1)';
+        line.style.strokeDashoffset='0'; });
+    }
+  }
+  function hover(clientX){
+    const r = el.getBoundingClientRect();
+    const x = (clientX - r.left) / r.width * W;
+    const t = invX(x);
+    let v=0; const ages = Store.state.log.map(e=>Math.max(0,(Date.now()-e.ts)/3.6e6));
+    Store.state.log.forEach((e,i) => v += PK.curve(e.mg, ages[i], t, PK.effHalfLife(Store.state)));
+    const cx = px(t), cy = py(v);
+    cross.setAttribute('opacity','1');
+    crossL.setAttribute('x1',cx); crossL.setAttribute('x2',cx);
+    dot.setAttribute('cx',cx); dot.setAttribute('cy',cy);
+    const wrapR = $('#chartWrap').getBoundingClientRect();
+    tip.classList.add('show');
+    tip.style.left = clamp(cx/W*wrapR.width - 40, 4, wrapR.width-96)+'px';
+    tip.style.top  = clamp(cy/H*wrapR.height - 40, 2, wrapR.height-34)+'px';
+    tip.innerHTML = `T+${t.toFixed(1)}h · ${Math.round(v)} mg
+      <span style="color:rgb(var(--muted))"> @ ${fmtClock(Date.now()+t*3.6e6)}</span>`;
+  }
+  function init(){
+    hit.addEventListener('pointermove', e => hover(e.clientX));
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity','0'); tip.classList.remove('show'); });
+    render(true);
+  }
+  return { init, render, hover };
+})();
+
+/* ────────────────────────── 12. SLEEP READINESS ────────────────────────── */
+const Sleep = (() => {
+  const ring=$('#ring'), C=2*Math.PI*52;
+  let start=0, dur=0, readyAt=0;
+  function recompute(){
+    const hl = PK.effHalfLife(Store.state);
+    const hrs = PK.clearance(Store.state.log, hl);
+    dur = hrs*3.6e6; start = Date.now(); readyAt = start + dur;
+    if (!Store.state.log.length){
+      $('#sleepAt').textContent='—'; $('#sleepCount').textContent='—';
+      $('#sleepMsg').textContent='Add caffeine to start the clock.';
+      ring.setAttribute('stroke-dashoffset', 0); return;
+    }
+    $('#sleepAt').textContent = fmtClock(readyAt);
+    $('#mClear').textContent = hrs>=40 ? '>40 h' : fmtDur(hrs);
+    $('#sleepMsg').textContent = hrs < 0.1
+      ? 'You are under 50 mg right now — sleep well.'
+      : `Nap-safe in ${fmtDur(hrs)}. Half-life ${hl.toFixed(1)} h at ${Store.state.weight} kg.`;
+    tick();
+  }
+  function tick(){
+    if (!dur) return;
+    const left = readyAt - Date.now();
+    $('#sleepCount').textContent = left<=0 ? 'READY' : fmtCountdown(left);
+    const frac = clamp((Date.now()-start)/dur, 0, 1);
+    ring.setAttribute('stroke-dashoffset', (C*frac).toFixed(1));
+  }
+  return { recompute, tick };
+})();
+
+/* ────────────────────────── 13. ANALYTICS + LOG ────────────────────────── */
+const Analytics = (() => {
+  const totalRoll = $('#totalRoll'), safeFill=$('#safeFill'), safeBar=$('#safeBar');
+  function render(){
+    const total = Store.total(), zone = zoneOf(total), pct = Math.round(total/SAFE*100);
+    Roll.update(totalRoll, total);
+    $('#mobTotal').textContent = total;
+    $('#safePct').textContent = pct;
+    safeFill.style.width = clamp(pct,0,100)+'%';
+    safeBar.classList.toggle('over', total>SAFE);
+    $('#zoneLabel').textContent = zone.label;
+    $('#zoneHint').textContent = zone.hint;
+    const chip = $('#statusChip'), mob=$('#mobChip');
+    const txt = zone.tone==='good' ? 'Safe zone' : zone.tone==='warn' ? 'Watch out' : 'Over limit';
+    [chip,mob].forEach(c => { c.textContent = zone.tone==='good' ? (c===mob?'Safe':txt) : txt;
+      c.className = c.className.replace(/st-\w+/g,'st-'+zone.tone); });
+    $('#limitMark').setAttribute('opacity', total>0?1:0);
+  }
+  return {
+    init(){ Roll.make(totalRoll, 4); },
+    render
+  };
+})();
+
+const Log = (() => {
+  const list=$('#logList'), bd=$('#breakdown');
+  function render(){
+    const log = Store.state.log, total = Store.total();
+    $('#logCount').textContent = log.length;
+    // breakdown by source
+    const by = {};
+    log.forEach(e => { by[e.drinkId] = (by[e.drinkId]||0) + e.mg; });
+    bd.innerHTML = Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([id,mg]) => {
+      const d = drinkOf(id), w = total? (mg/total*100) : 0;
+      return `<div>
+        <div class="flex items-center justify-between text-[11.5px] mb-1">
+          <span class="flex items-center gap-2 font-semibold"><i class="bi ${d.icon} text-accent"></i>${d.name}</span>
+          <span class="mono font-bold">${mg} mg <span class="text-muted font-normal">· ${Math.round(w)}%</span></span>
+        </div>
+        <div class="h-[7px] rounded-full bg-bg2 border border-line overflow-hidden">
+          <div class="bar-fill" style="width:${w}%;background:linear-gradient(90deg, rgb(var(--accent)/.7), rgb(var(--accent)))"></div>
+        </div></div>`;
+    }).join('') || `<div class="text-[11.5px] text-muted italic">No sources logged yet.</div>`;
+
+    list.innerHTML = log.slice().reverse().map(e => {
+      const d = drinkOf(e.drinkId);
+      const vol = d.unit==='pill' ? `${e.servings} tablet${e.servings>1?'s':''}`
+        : `${e.size} ml × ${e.servings}`;
+      return `<div class="entry flex items-center gap-2.5 rounded-[13px] border border-line bg-surface2 px-3 py-2">
+        <i class="bi ${d.icon} text-accent text-[17px]"></i>
+        <div class="min-w-0 flex-1">
+          <div class="font-semibold text-[12.5px] truncate">${d.name}</div>
+          <div class="text-[10px] text-muted mono truncate">${vol} · ${fmtClock(e.ts)}
+            · <span class="text-good">${Math.round(PK.curve(e.mg, Math.max(0,(Date.now()-e.ts)/3.6e6), 0, PK.effHalfLife(Store.state)))}</span> mg active</div>
+        </div>
+        <span class="mono font-bold text-[12px] shrink-0">${e.mg}</span>
+        <button class="tactile h-7 w-7 grid place-items-center rounded-[9px] border border-line text-muted hover:text-bad shrink-0"
+          data-del="${e.id}" aria-label="Remove entry"><i class="bi bi-x-lg text-[11px]"></i></button>
+      </div>`;
+    }).join('') || `<div class="text-[11.5px] text-muted italic">Tank empty. Nothing circulating.</div>`;
+  }
+  function init(){
+    list.addEventListener('click', e => {
+      const b = e.target.closest('[data-del]'); if(!b) return;
+      Store.state.log = Store.state.log.filter(x => x.id !== b.dataset.del);
+      Store.emit('del'); Toast.show('bi-trash3','Poured back out','Entry removed from the tank.');
+    });
+  }
+  return { init, render };
+})();
+
+/* ────────────────────────── 14. TILT / REVEAL / MICRO ────────────────────────── */
+function ripple(host, ev){
+  const r = host.getBoundingClientRect(), size = Math.max(r.width, r.height);
+  const s = document.createElement('span'); s.className='ripple';
+  s.style.width = s.style.height = size+'px';
+  s.style.left = ((ev?.clientX ?? r.left+r.width/2) - r.left - size/2)+'px';
+  s.style.top  = ((ev?.clientY ?? r.top+r.height/2) - r.top  - size/2)+'px';
+  host.appendChild(s); setTimeout(() => s.remove(), 640);
+}
+const Tilt = (() => {
+  function init(){
+    document.addEventListener('pointermove', e => {
+      const c = e.target.closest?.('.drink-card'); if(!c || e.pointerType==='touch') return;
+      const r = c.getBoundingClientRect();
+      const px=(e.clientX-r.left)/r.width-.5, py=(e.clientY-r.top)/r.height-.5;
+      c.style.transform = `perspective(760px) rotateY(${(px*13).toFixed(2)}deg) rotateX(${(-py*11).toFixed(2)}deg) translateY(-6px) scale(1.035)`;
+      c.style.setProperty('--gx', (px*100+50)+'%'); c.style.setProperty('--gy', (py*100+50)+'%');
+    });
+    document.addEventListener('pointerout', e => {
+      const c = e.target.closest?.('.drink-card');
+      if (c && !c.contains(e.relatedTarget)) c.style.transform='';
+    });
+    // tank parallax
+    const wrap=$('#tiltWrap'), svg=$('#cupSvg');
+    wrap.addEventListener('pointermove', e => {
+      const r=wrap.getBoundingClientRect(); const px=(e.clientX-r.left)/r.width-.5, py=(e.clientY-r.top)/r.height-.5;
+      svg.style.transform = `perspective(900px) rotateY(${px*9}deg) rotateX(${-py*7}deg)`;
+    });
+    wrap.addEventListener('pointerleave', () => svg.style.transform='');
+  }
+  return { init };
+})();
+
+const Reveal = (() => {
+  function all(){
+    $$('[data-reveal]').forEach((el,i) => {
+      if (!el.style.transitionDelay) el.style.transitionDelay = (60 + i*95)+'ms';
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+    });
+  }
+  return { all };
+})();
+
+/* ────────────────────────── 15. APP ────────────────────────── */
+const App = (() => ({
+  boot(){
+    Theme.init(); Analytics.init(); Drinks.init(); Config.init(); Log.init(); Tank.init(); Chart.init();
+    Tank.setLevel(Store.total()); Chart.render(true); Analytics.render(); Log.render(); Sleep.recompute();
+    Tilt.init(); Reveal.all();
+
+    Store.sub(reason => {
+      if (reason==='pour'){ Tank.setLevel(Store.total()); Tank.pour(); Tank.burst(); Chart.render(true); }
+      else if (reason==='theme'){ Chart.render(false); }
+      else if (reason==='serv' || reason==='config' || reason==='preset'){ Config.sync(); }
+      else Chart.render(false);
+      Config.sync(); Analytics.render(); Log.render(); Sleep.recompute();
+    });
+
+    // live decay ticking
+    setInterval(() => Sleep.tick(), 1000);
+    setInterval(() => { Chart.render(false); Log.render(); Analytics.render(); Sleep.recompute(); }, 30000);
+
+    // metabolism controls
+    $('#hlRange').addEventListener('input', e => {
+      Store.state.halfLife = +e.target.value;
+      $('#hlVal').textContent = (+e.target.value).toFixed(1);
+      e.target.style.setProperty('--p', ((e.target.value-3)/6*100)+'%');
+      $$('[data-hl]').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.hl - Store.state.halfLife)<0.05));
+      Store.emit('hl');
+    });
+    $('#wtRange').addEventListener('input', e => {
+      Store.state.weight = +e.target.value;
+      $('#wtVal').textContent = e.target.value;
+      e.target.style.setProperty('--p', ((e.target.value-40)/100*100)+'%');
+      Store.emit('wt');
+    });
+    $$('[data-hl]').forEach(b => b.addEventListener('click', e => {
+      ripple(e.currentTarget,e);
+      $('#hlRange').value = b.dataset.hl;
+      $('#hlRange').dispatchEvent(new Event('input'));
+    }));
+    $('#hlRange').style.setProperty('--p','45%'); $('#wtRange').style.setProperty('--p','30%');
+    $$('[data-hl]').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.hl - Store.state.halfLife)<0.05));
+
+    // keyboard
+    document.addEventListener('keydown', e => {
+      if (/^[1-7]$/.test(e.key)) Drinks.select(DRINKS[+e.key-1].id);
+      else if (e.key==='Enter') App.pour();
+      else if (e.key==='Backspace' && Store.state.log.length){ e.preventDefault(); App.pour('undo'); }
+    });
+  },
+  pour(mode='add'){
+    if (mode==='flush'){
+      if (!Store.state.log.length) return Toast.show('bi-droplet','Already clean','The tank is empty.');
+      Store.state.log = []; Store.emit('pour');
+      return Toast.show('bi-trash3','Flushed','Tank emptied. Fresh slate.');
+    }
+    if (mode==='undo'){
+      if (!Store.state.log.length) return Toast.show('bi-arrow-counterclockwise','Nothing to undo','The log is empty.');
+      const e = Store.state.log.pop(); Store.emit('pour');
+      return Toast.show('bi-arrow-counterclockwise','Removed',`−${e.mg} mg of ${drinkOf(e.drinkId).name}.`);
+    }
+    const mg = mgOf(Store.state.drinkId, Store.state.size, Store.state.servings);
+    Store.state.log.push({ id:Store.uid(), drinkId:Store.state.drinkId,
+      size:Store.state.size, servings:Store.state.servings, mg, ts:Date.now() });
+    Store.emit('pour');
+    const after = Store.total();
+    const zone = zoneOf(after);
+    Toast.show(zone.tone==='bad'?'bi-exclamation-triangle':'bi-cup-straw',
+      `+${mg} mg poured`,
+      zone.tone==='bad' ? `Total ${after} mg — above the 400 mg guideline.` : `${zone.label} · ${after} mg in the tank.`);
+  }
+}))();
+
+document.addEventListener('DOMContentLoaded', () => App.boot());
+</script>
+</body>
+</html>
+
